@@ -1,0 +1,141 @@
+﻿@model Class
+
+@{
+    ViewData["Title"] = $"Progress: {Model.ClassName}";
+    // Lấy TeacherId từ chính Model của Class
+    var teacherId = Model.TeacherId;
+}
+
+<a asp-action="Index" class="btn btn-outline-secondary btn-sm mb-2">
+    <i class="bi bi-arrow-left"></i> Back to Classes
+</a>
+<h1><i class="bi bi-bar-chart-line me-2"></i> Class Progress: @Model.ClassName</h1>
+<p>Overall mastery across all your study sets for each student.</p>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="list-group">
+            @if (!Model.AspNetUsers.Any())
+            {
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle me-2"></i> This class has no students assigned. Go to **Admin > Classes** to add students.
+                </div>
+            }
+
+            @foreach (var student in Model.AspNetUsers)
+            {
+                // SỬA: Lọc các bản ghi progress thuộc về study sets của teacher này
+                var relevantProgress = student.StudentProgresses
+                .Where(p => p.StudySet != null && p.StudySet.CreatorId == teacherId);
+
+                double overallMastery = 0;
+                if (relevantProgress.Any())
+                {
+                    // Tính trung bình % của các set liên quan
+                    overallMastery = relevantProgress.Average(p => p.MasteryPercentage);
+                }
+
+                <a href="#" class="list-group-item list-group-item-action student-progress-item"
+                   data-student-id="@student.Id" data-student-name="@student.FullName">
+                    <div class="d-flex w-100 justify-content-between">
+                        <h5 class="mb-1">@student.FullName</h5>
+                        <small class="text-muted">@student.Email</small>
+                    </div>
+                    <p class="mb-1">Overall Mastery (Avg)</p>
+                    <div class="progress" style="height: 20px;">
+                        <div class="progress-bar bg-success" role="progressbar" style="width: @overallMastery%;"
+                             aria-valuenow="@overallMastery" aria-valuemin="0" aria-valuemax="100">
+                            @overallMastery.ToString("0")%
+                        </div>
+                    </div>
+                </a>
+            }
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm sticky-top" style="top: 20px;">
+            <div class="card-header">
+                <h5 class="mb-0" id="chart-title">Select a Student</h5>
+            </div>
+            <div class="card-body" style="min-height: 300px;">
+                <p id="chart-loading" class="text-center text-muted">Click on a student to view their detailed mastery breakdown.</p>
+                <canvas id="masteryChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        $(document).ready(function () {
+            let myChart = null;
+            const chartCanvas = document.getElementById('masteryChart').getContext('2d');
+            const classId = @Model.Id;
+
+            $('.student-progress-item').on('click', function (e) {
+                e.preventDefault();
+
+                // Active UI
+                $('.student-progress-item').removeClass('active');
+                $(this).addClass('active');
+
+                var studentId = $(this).data('student-id');
+                var studentName = $(this).data('student-name');
+
+                $('#chart-title').text('Mastery: ' + studentName);
+                $('#chart-loading').hide();
+
+                // Hủy chart cũ nếu có
+                if (myChart) {
+                    myChart.destroy();
+                }
+
+                // Gọi AJAX đến Controller để lấy data
+                $.get(`/Teacher/Progress/GetStudentChartData?studentId=${studentId}&classId=${classId}`, function (response) {
+                    myChart = new Chart(chartCanvas, {
+                        type: 'doughnut',
+                        data: {
+                            labels: response.labels,
+                            datasets: [{
+                                label: 'Flashcard Status',
+                                data: response.data,
+                                backgroundColor: [
+                                    '#198754', // Mastered (Success)
+                                    '#ffc107', // Learning (Warning)
+                                    '#6c757d'  // Unseen (Secondary)
+                                ]
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: {
+                                    position: 'top',
+                                },
+                                title: {
+                                    display: false
+                                },
+                                // Hiển thị tooltip chi tiết
+                                tooltip: {
+                                    callbacks: {
+                                        label: function (context) {
+                                            let label = context.label || '';
+                                            if (label) {
+                                                label += ': ';
+                                            }
+                                            if (context.parsed !== null) {
+                                                label += context.parsed + ' cards';
+                                            }
+                                            return label;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                });
+            });
+        });
+    </script>
+}

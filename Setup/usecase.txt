@@ -1,0 +1,265 @@
+Phân Tích và Thiết Kế Hệ Thống Web Học Từ Vựng (Database-First)
+Tài liệu này mô tả kiến trúc và thiết kế cho ứng dụng web học từ vựng, được xây dựng theo mô hình ASP.NET Core MVC và phương pháp tiếp cận Database-First.
+
+1. Các Tác Nhân (Actors) và Vai Trò
+Hệ thống có 3 vai trò người dùng chính:
+
+Người điều phối (Coordinator): Thay cho vai trò "Admin". Người điều phối chịu trách nhiệm quản lý tổng thể về mặt tổ chức: tạo lớp, xếp giáo viên phụ trách và thêm học sinh vào lớp.
+
+Giáo viên (Teacher): Người tạo ra nội dung học tập (các bộ từ vựng - Study Set) và theo dõi tiến độ của học sinh trong các lớp mình quản lý.
+
+Học sinh (Student): Người dùng cuối, tham gia vào lớp học để học các bộ từ vựng được giáo viên cung cấp.
+
+2. Phân Tích Usecase (Cập nhật)
+Người điều phối:
+
+UC-NDP-01: Quản lý tài khoản (CRUD Giáo viên, Học sinh).
+
+UC-NDP-02: Quản lý lớp học (CRUD Lớp học).
+
+UC-NDP-03: Gán Giáo viên vào lớp học.
+
+UC-NDP-04: Thêm/Xóa Học sinh khỏi lớp học.
+
+Giáo viên:
+
+UC-GV-01: Đăng nhập/Đăng xuất.
+
+UC-GV-02: Quản lý Study Set (CRUD các bộ từ vựng).
+
+UC-GV-03: Quản lý Flashcard trong một Study Set.
+
+UC-GV-04: Xem danh sách lớp mình phụ trách.
+
+UC-GV-05: Theo dõi tiến độ học tập của học sinh trong lớp.
+
+Học sinh:
+
+UC-HS-01: Đăng nhập/Đăng xuất.
+
+UC-HS-02: Xem các Study Set trong lớp của mình.
+
+UC-HS-03: Học từ vựng bằng chế độ Flashcard.
+
+UC-HS-04: Làm bài kiểm tra trắc nghiệm.
+
+UC-HS-05: Xem tiến độ học tập cá nhân.
+
+3. Mô Hình Dữ Liệu (Mô Tả Các Bảng)
+Cơ sở dữ liệu được thiết kế trước và sẽ được ánh xạ vào các lớp Model bằng Entity Framework Core.
+
+AspNetUsers: Bảng mặc định của Identity, được tùy chỉnh thêm 2 cột:
+
+FullName (nvarchar(100)): Lưu họ tên đầy đủ của người dùng.
+
+ClassId (int, nullable): Khóa ngoại trỏ đến bảng Classes. Chỉ áp dụng cho người dùng có vai trò là Học sinh, cho biết học sinh đó thuộc lớp nào.
+
+Classes: Lưu thông tin các lớp học.
+
+Id (int, PK): Khóa chính.
+
+ClassName (nvarchar(100)): Tên lớp.
+
+Description (nvarchar(500), nullable): Mô tả về lớp.
+
+TeacherId (nvarchar(450)): Khóa ngoại trỏ đến bảng AspNetUsers, cho biết giáo viên nào phụ trách lớp này.
+
+StudySets: Lưu các bộ từ vựng.
+
+Id (int, PK): Khóa chính.
+
+Title (nvarchar(150)): Tiêu đề của bộ từ vựng.
+
+CreatorId (nvarchar(450)): Khóa ngoại trỏ đến AspNetUsers, cho biết giáo viên nào đã tạo bộ từ vựng này.
+
+Flashcards: Lưu các thẻ từ vựng.
+
+Id (int, PK): Khóa chính.
+
+Term (nvarchar(255)): Thuật ngữ (tiếng Anh).
+
+Definition (nvarchar(500)): Định nghĩa (tiếng Việt).
+
+StudySetId (int): Khóa ngoại trỏ đến StudySets, cho biết thẻ này thuộc bộ nào.
+
+StudentProgress: Theo dõi tiến độ học của học sinh.
+
+Id (int, PK): Khóa chính.
+
+StudentId (nvarchar(450)): Khóa ngoại đến AspNetUsers.
+
+StudySetId (int): Khóa ngoại đến StudySets.
+
+Score (int): Điểm số bài kiểm tra gần nhất.
+
+MasteryPercentage (float): Tỷ lệ % từ vựng đã thành thạo.
+
+LastStudied (datetime2): Lần cuối cùng học sinh học bộ này.
+
+
+
+### **Phân Tích Chi Tiết Quy Trình Học Tập & Kiểm Tra**
+
+Đây là một hệ thống học tập thích ứng (Adaptive Learning System) thu nhỏ. Trọng tâm của nó không chỉ là "hoàn thành" mà là **"sự thành thạo"** (mastery) của học sinh đối với từng thuật ngữ.
+
+#### **1. Phân Tích Luồng Hoạt Động của Học Sinh (User Workflow)**
+
+1.  **Bắt đầu:**
+    * Học sinh đăng nhập và vào lớp học của mình.
+    * Hệ thống hiển thị danh sách các **Study Set** do giáo viên tạo. Kèm theo mỗi Study Set là một thanh tiến độ trực quan, thể hiện mức độ thành thạo hiện tại.
+    * Học sinh nhấp vào một Study Set để bắt đầu.
+
+2.  **Lựa chọn Chế độ:**
+    * Hệ thống hiển thị trang chi tiết của Study Set, bao gồm các tùy chọn:
+        * **Học (Learn):** Chế độ Flashcard để ghi nhớ.
+        * **Kiểm tra (Test):**
+            * **Trắc nghiệm (Multiple Choice):** Trả lời câu hỏi 4 lựa chọn.
+            * **Ghép thẻ (Match):** Kéo thả hoặc chọn các cặp thuật ngữ - định nghĩa tương ứng.
+
+
+#### **2. Thiết Kế Quy Trình Nghiệp Vụ Cốt Lõi & Thuật Toán**
+
+Đây là phần quan trọng nhất, mô tả logic hoạt động ẩn sau giao diện người dùng.
+
+##### **2.1. Hệ Thống Theo Dõi Thành Thạo (Mastery System) cho từng Flashcard**
+
+Thay vì một con số tiến độ chung chung, chúng ta cần theo dõi trạng thái của **từng flashcard** đối với **từng học sinh**. Mỗi flashcard sẽ có một trong ba trạng thái:
+
+* **Chưa học (Unseen):** Trạng thái mặc định khi học sinh chưa tương tác với thẻ này.
+* **Đang học (Learning):** Học sinh đã gặp thẻ này nhưng trả lời sai ít nhất một lần. Đây là những thẻ "cần ôn lại".
+* **Đã thành thạo (Mastered):** Học sinh đã trả lời đúng thẻ này nhiều lần liên tiếp.
+
+**Quy tắc chuyển đổi trạng thái:**
+
+* `Unseen` -> `Learning`: Khi học sinh trả lời sai thẻ này lần đầu tiên.
+* `Unseen` -> `Mastered`: Khi học sinh trả lời đúng thẻ này **2 lần liên tiếp** (con số này có thể tùy chỉnh).
+* `Learning` -> `Mastered`: Khi học sinh trả lời đúng thẻ này **2 lần liên tiếp**.
+* `Mastered` -> `Learning`: Khi học sinh trả lời **sai** một thẻ đã thành thạo. Đây là quy tắc cốt lõi, đảm bảo tiến độ có thể giảm xuống, phản ánh đúng thực tế.
+
+##### **2.2. Logic Hoạt Động của Chế độ "Học" (Flashcard Mode)**
+
+Chế độ này tập trung vào việc ôn tập và ghi nhớ, ưu tiên các thẻ `Learning`.
+
+1.  **Khởi tạo phiên học:**
+    * Hệ thống lấy tất cả các flashcard trong Study Set.
+    * Tạo một "hàng đợi học" (learning queue) tạm thời.
+    * **Ưu tiên:** Đưa tất cả các thẻ có trạng thái `Learning` và `Unseen` vào hàng đợi và xáo trộn chúng. Các thẻ `Mastered` sẽ không được ưu tiên hiển thị trong chế độ này, trừ khi bộ từ có quá ít thẻ đang học.
+
+2.  **Vòng lặp học:**
+    * Hệ thống hiển thị thẻ đầu tiên trong hàng đợi (mặt thuật ngữ).
+    * Học sinh có thể lật (flip) thẻ để xem định nghĩa.
+    * Học sinh tự đánh giá và chọn:
+        * **"Đã biết":**
+            * Hệ thống ghi nhận một lần trả lời "đúng" cho thẻ này.
+            * Cập nhật trạng thái của thẻ theo quy tắc ở mục 2.1 (ví dụ: tăng chuỗi trả lời đúng, có thể chuyển từ `Learning` sang `Mastered`).
+            * Loại bỏ thẻ này khỏi hàng đợi học *của phiên hiện tại*.
+        * **"Chưa biết":**
+            * Hệ thống ghi nhận một lần trả lời "sai" cho thẻ này.
+            * Cập nhật trạng thái của thẻ (chắc chắn chuyển thành `Learning`, reset chuỗi trả lời đúng về 0).
+            * **Đưa thẻ này về cuối hàng đợi học**.
+    * Quá trình tiếp tục cho đến khi hàng đợi trống (tức học sinh đã chọn "Đã biết" cho tất cả các thẻ trong phiên).
+
+##### **2.3. Logic Hoạt Động của Chế độ "Kiểm Tra" (Test Modes)**
+
+Các chế độ này dùng để kiểm tra kiến thức và củng cố sự thành thạo.
+
+**A. Trắc nghiệm (Multiple Choice):**
+
+1.  **Tạo câu hỏi:**
+    * Hệ thống chọn ngẫu nhiên một flashcard từ Study Set (có thể ưu tiên các thẻ `Learning`).
+    * Lấy định nghĩa (hoặc thuật ngữ) của thẻ đó làm câu hỏi.
+    * Lấy thuật ngữ (hoặc định nghĩa) tương ứng làm **đáp án đúng**.
+    * Chọn ngẫu nhiên **3 thuật ngữ/định nghĩa khác** từ cùng Study Set để làm đáp án sai (mồi nhử).
+    * Xáo trộn vị trí của 4 đáp án.
+
+2.  **Xử lý câu trả lời:**
+    * Nếu học sinh chọn đúng: Ghi nhận một lần trả lời đúng, cập nhật trạng thái thẻ theo quy tắc.
+    * Nếu học sinh chọn sai: Ghi nhận một lần trả lời sai, cập nhật trạng thái thẻ, và hiển thị đáp án đúng cho học sinh.
+
+**B. Ghép thẻ (Match):**
+
+1.  **Tạo màn chơi:**
+    * Hệ thống chọn một bộ ngẫu nhiên N cặp thuật ngữ-định nghĩa từ Study Set (ví dụ: 6 cặp cho lưới 12 ô).
+    * Tạo ra một lưới gồm 2N ô, chứa N thuật ngữ và N định nghĩa tương ứng, được xáo trộn vị trí.
+    * Bắt đầu đếm thời gian.
+
+2.  **Xử lý ghép thẻ:**
+    * Học sinh chọn một ô thuật ngữ và một ô định nghĩa.
+    * Nếu cặp đó đúng:
+        * Hai ô đó biến mất khỏi màn chơi.
+        * Ghi nhận một lần trả lời đúng cho thẻ tương ứng.
+    * Nếu cặp đó sai:
+        * Hai ô được đánh dấu sai (ví dụ: rung lên và có viền đỏ) rồi trở về trạng thái bình thường.
+        * Học sinh phải chọn lại. Không ghi nhận là "sai" trong hệ thống Mastery cho đến khi màn chơi kết thúc để tránh phạt nhiều lần cho một lỗi.
+    * Khi tất cả các cặp được ghép đúng, màn chơi kết thúc. Hệ thống dừng đếm thời gian và lưu lại điểm số (thời gian hoàn thành). Các thẻ chưa được ghép đúng sau nhiều lần thử có thể bị đánh dấu là trả lời sai.
+
+##### **2.4. Tính Toán Lại "Tiến Độ Thành Thạo" (Mastery Percentage)**
+
+Giờ đây, con số tiến độ sẽ rất trực quan và năng động:
+
+$$
+\text{MasteryPercentage} = \frac{\text{Số lượng thẻ ở trạng thái 'Mastered'}}{\text{Tổng số thẻ trong Study Set}} \times 100\%
+$$
+
+Con số này sẽ **tăng** khi học sinh trả lời đúng liên tiếp và thẻ chuyển sang `Mastered`, và sẽ **giảm** khi học sinh trả lời sai một thẻ đã `Mastered`. Điều này phản ánh chính xác quá trình học tập thực tế.
+
+---
+
+### **3. Cập Nhật Mô Hình Dữ Liệu (Data Model Update)**
+
+Để triển khai hệ thống trên, bảng `StudentProgress` hiện tại là không đủ. Chúng ta cần một bảng chi tiết hơn để lưu trạng thái của từng thẻ cho từng học sinh.
+
+**Đề xuất: Bảng mới `FlashcardMastery`**
+
+Bảng này sẽ là trung tâm của hệ thống theo dõi tiến độ.
+
+```sql
+-- FlashcardMastery Table: Tracks the mastery state of each flashcard for each student.
+CREATE TABLE [dbo].[FlashcardMastery] (
+    [Id]            INT IDENTITY(1, 1) NOT NULL,
+    [StudentId]     NVARCHAR(450) NOT NULL, -- Foreign key to AspNetUsers
+    [FlashcardId]   INT NOT NULL,           -- Foreign key to Flashcards
+    
+    -- Mastery State: 0 = Unseen, 1 = Learning, 2 = Mastered
+    [MasteryState]  INT NOT NULL DEFAULT 0,
+    
+    -- Tracks consecutive correct answers to decide when to move to "Mastered"
+    [CorrectStreak] INT NOT NULL DEFAULT 0,
+
+    [LastReviewed]  DATETIME2(7) NOT NULL,
+    
+    CONSTRAINT [PK_FlashcardMastery] PRIMARY KEY CLUSTERED ([Id] ASC),
+    CONSTRAINT [FK_FlashcardMastery_AspNetUsers_StudentId] FOREIGN KEY ([StudentId]) REFERENCES [dbo].[AspNetUsers] ([Id]),
+    CONSTRAINT [FK_FlashcardMastery_Flashcards_FlashcardId] FOREIGN KEY ([FlashcardId]) REFERENCES [dbo].[Flashcards] ([Id]) ON DELETE CASCADE,
+    -- A student can only have one mastery record for a single flashcard
+    CONSTRAINT [UQ_FlashcardMastery_StudentId_FlashcardId] UNIQUE ([StudentId], [FlashcardId])
+);
+GO
+```
+
+**Bảng `StudentProgress` sẽ được điều chỉnh:**
+
+Bảng này vẫn hữu ích để lưu thông tin tóm tắt về một Study Set, giúp truy vấn nhanh hơn mà không cần tính toán lại từ bảng `FlashcardMastery` mỗi lần.
+
+```sql
+-- StudentProgress Table (Revised): Stores summary progress
+CREATE TABLE [dbo].[StudentProgress] (
+    [Id]                 INT        IDENTITY (1, 1) NOT NULL,
+    [StudentId]          NVARCHAR (450) NOT NULL, 
+    [StudySetId]         INT        NOT NULL, 
+    
+    -- This percentage is now calculated from the FlashcardMastery table
+    [MasteryPercentage]  FLOAT      NOT NULL DEFAULT 0.0,
+    
+    [LastStudied]        DATETIME2 (7) NOT NULL,
+    [LastTestScore]      INT        NULL, -- Stores the score of the most recent test
+    
+    CONSTRAINT [PK_StudentProgress] PRIMARY KEY CLUSTERED ([Id] ASC),
+    CONSTRAINT [FK_StudentProgress_AspNetUsers_StudentId] FOREIGN KEY ([StudentId]) REFERENCES [dbo].[AspNetUsers] ([Id]),
+    CONSTRAINT [FK_StudentProgress_StudySets_StudySetId] FOREIGN KEY ([StudySetId]) REFERENCES [dbo].[StudySets] ([Id]) ON DELETE CASCADE,
+    CONSTRAINT [UQ_StudentProgress_StudentId_StudySetId] UNIQUE ([StudentId], [StudySetId])
+);
+GO
+```
+
+Với thiết kế chi tiết này, hệ thống của bạn sẽ có một quy trình học tập mạnh mẽ, linh hoạt và thực sự phản ánh được sự tiến bộ của học sinh, đúng như tinh thần của các ứng dụng học từ vựng hiện đại.

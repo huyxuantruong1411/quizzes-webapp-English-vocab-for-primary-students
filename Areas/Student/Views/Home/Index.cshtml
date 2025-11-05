@@ -1,0 +1,51 @@
+﻿@model IEnumerable<StudentProgress>
+
+@{
+    ViewData["Title"] = "My Dashboard";
+}
+
+@if (ViewBag.ErrorMessage != null)
+{
+    <div class="alert alert-warning">@ViewBag.ErrorMessage</div>
+}
+else
+{
+    <h1><i class="bi bi-book me-2"></i> My Study Sets (Class: @ViewBag.ClassName)</h1>
+    <p>Select a set to start learning or take a test.</p>
+    <hr />
+
+    <div class="row g-4">
+        @foreach (var progress in Model)
+        {
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body d-flex flex-column">
+                        <h5 class="card-title">@progress.StudySet.Title</h5>
+
+                        <div class="mt-auto">
+                            <label class="form-label small">Mastery: @progress.MasteryPercentage.ToString("0")%</label>
+                            <div class="progress" style="height: 10px;">
+                                <div class="progress-bar bg-success" role="progressbar"
+                                     style="width: @progress.MasteryPercentage%;"
+                                     aria-valuenow="@progress.MasteryPercentage"
+                                     aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-transparent border-0 p-3 d-flex gap-2">
+                        <a asp-area="Student" asp-controller="Learn" asp-action="Index"
+                           asp-route-studySetId="@progress.StudySetId"
+                           class="btn btn-primary w-50">
+                            <i class="bi bi-card-text me-1"></i> Learn
+                        </a>
+                        <a asp-area="Student" asp-controller="Test" asp-action="Index"
+                           asp-route-studySetId="@progress.StudySetId"
+                           class="btn btn-outline-secondary w-50">
+                            <i class="bi bi-check2-circle me-1"></i> Test
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

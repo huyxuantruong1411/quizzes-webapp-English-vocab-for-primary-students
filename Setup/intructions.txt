@@ -1,0 +1,151 @@
+## 🧩 Project Instructions — ASP.NET Core Vocabulary Learning System
+
+### 1. Project Overview
+
+This project is an **ASP.NET Core MVC 8 web application** designed as a **vocabulary learning platform** inspired by Quizlet, but tailored for classroom-based management.
+It follows a **Clean Architecture** and **Database-First** approach, using **Entity Framework Core** for ORM and **SQL Server** as the database.
+
+The application implements strict **role-based authentication** where **no public registration is allowed**.
+Only administrators can create teacher and student accounts through their dedicated admin panel.
+
+---
+
+### 2. Authentication & Authorization Rules
+
+**Mandatory Login:**
+All users (Admin, Teacher, Student) must log in with an email and password to access any page.
+
+**Account Registration Policy:**
+
+* No user can self-register.
+* Only the **Admin** can create new users (Teacher or Student) and assign them an initial email and password.
+* Each created user must belong to a valid organizational context (classroom, teaching assignment, etc.).
+
+**Roles and Permissions:**
+
+| Role                    | Description                      | Permissions                                                                                                                                          |
+| ----------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Admin (Coordinator)** | Manages organizational structure | - Create, edit, delete Teachers and Students<br>- Create and assign Classes<br>- Assign Teachers to Classes<br>- Add or remove Students from Classes |
+| **Teacher**             | Manages learning content         | - Manage Study Sets and Flashcards (CRUD)<br>- View assigned classes<br>- Track student progress                                                     |
+| **Student**             | End user of the learning system  | - View assigned Study Sets<br>- Study Flashcards<br>- Take Tests<br>- View personal progress                                                         |
+
+---
+
+### 3. Areas & Access Separation
+
+Use **ASP.NET Areas** to clearly separate functionality:
+
+* `/Admin` → Admin dashboard, user and class management
+* `/Teacher` → Teacher dashboard, StudySet management
+* `/Student` → Student dashboard, learning and test interfaces
+
+Each area should have its own controllers, views, and navigation layout.
+
+---
+
+### 4. Database Design (Based on Database-First)
+
+The main tables include:
+
+* `AspNetUsers` (Identity)
+
+  * `FullName` (nvarchar(100))
+  * `Role` (Admin / Teacher / Student)
+  * `ClassId` (nullable, FK to `Classes`)
+* `Classes`
+
+  * `Id`, `ClassName`, `Description`, `TeacherId`
+* `StudySets`
+
+  * `Id`, `Title`, `CreatorId`
+* `Flashcards`
+
+  * `Id`, `Term`, `Definition`, `StudySetId`
+* `StudentProgress`
+
+  * `StudentId`, `StudySetId`, `MasteryPercentage`, `LastStudied`
+* `FlashcardMastery`
+
+  * `StudentId`, `FlashcardId`, `MasteryState`, `CorrectStreak`, `LastReviewed`
+
+---
+
+### 5. Learning Flow & Mastery Logic
+
+Students progress through **adaptive learning** logic:
+
+* Each flashcard has 3 states:
+  `Unseen`, `Learning`, `Mastered`
+* Rules:
+
+  * Wrong answer → move to `Learning`
+  * Two consecutive correct answers → move to `Mastered`
+  * Wrong answer to a `Mastered` card → revert to `Learning`
+* The **Mastery Percentage** per StudySet is:
+
+  ```
+  (Number of Mastered flashcards / Total flashcards) * 100
+  ```
+
+---
+
+### 6. Study Modes
+
+Implement two primary modes for students:
+
+* **Flashcard Mode (Learn):** flip cards, mark “Known/Unknown”, update mastery status.
+* **Test Mode:** multiple-choice and match-type quizzes, affecting mastery statistics.
+
+---
+
+### 7. Technical Stack
+
+* **ASP.NET Core MVC 8**
+* **Entity Framework Core (Database-First)**
+* **SQL Server Express**
+* **Bootstrap 5 / jQuery / Chart.js**
+* **Role-based Identity Authentication**
+* **Dependency Injection & Repository Pattern**
+
+From `setup.txt`:
+
+```bash
+Install-Package Microsoft.EntityFrameworkCore.SqlServer
+Install-Package Microsoft.EntityFrameworkCore.Tools
+Install-Package Microsoft.EntityFrameworkCore.Proxies
+Install-Package BCrypt.Net-Next
+```
+
+---
+
+### 8. Development Goals for Grok
+
+When generating code, Grok should:
+
+1. Scaffold areas and controllers based on role separation.
+2. Implement a **custom login-only Identity system** (no registration).
+3. Include admin CRUD interfaces for user and class management.
+4. Bind Identity roles (`Admin`, `Teacher`, `Student`) to authorization policies.
+5. Scaffold views for dashboards and study interfaces.
+6. Use dependency injection for service/repository layers.
+7. Maintain **Clean Architecture** principles and async/await patterns.
+
+---
+
+### 9. Deliverables
+
+* `Areas/Admin`, `Areas/Teacher`, `Areas/Student`
+* `Controllers`, `Views`, and `ViewModels`
+* `DbContext` and EF models
+* Authentication & Authorization setup
+* Bootstrap-based responsive UI
+* Sample seed data for roles and one class
+
+---
+
+### 10. Stretch Goals (Optional)
+
+* Progress charts with Chart.js
+* Password reset via Admin only
+* Export/Import Study Sets (CSV)
+* Activity logs for learning history

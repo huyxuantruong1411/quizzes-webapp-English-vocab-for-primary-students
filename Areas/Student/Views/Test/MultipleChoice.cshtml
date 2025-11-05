@@ -1,0 +1,90 @@
+﻿@using System.Security.Claims
+@model List<MultipleChoiceQuestionViewModel>
+@{
+    ViewData["Title"] = "Multiple Choice Test";
+    var studentIdValue = User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier);
+    int currentQuestion = 0;
+}
+
+<h1><i class="bi bi-list-check me-2"></i> Multiple Choice Test</h1>
+
+<div id="quiz-container">
+    @foreach (var q in Model)
+    {
+        <div class="question-slide" id="q-@currentQuestion" style="display: @(currentQuestion == 0 ? "block" : "none");"
+             data-question-id="@q.QuestionFlashcardId" data-answer="@q.CorrectAnswer">
+
+            <p class="text-muted">Question @(currentQuestion + 1) of @Model.Count</p>
+            <h3 class="mb-3">@q.QuestionText</h3>
+
+            <div class="list-group">
+                @foreach (var option in q.Options)
+                {
+                    <button type="button" class="list-group-item list-group-item-action mc-option">
+                        @option
+                    </button>
+                }
+            </div>
+        </div>
+        currentQuestion++;
+    }
+
+    <div id="q-complete" style="display:none;">
+        <h2>Test Complete!</h2>
+        <p>You have answered all questions.</p>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Back to Dashboard</a>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            const studentId = "@studentIdValue";
+            let currentSlide = 0;
+            const totalSlides = @Model.Count;
+
+            $('.mc-option').on('click', function () {
+                const $button = $(this);
+                const $slide = $button.closest('.question-slide');
+                const flashcardId = $slide.data('question-id');
+                const correctAnswer = $slide.data('answer');
+                const selectedAnswer = $button.text().trim();
+
+                let isCorrect = (selectedAnswer === correctAnswer);
+
+                // Gửi kết quả
+                fetch('@Url.Action("RecordTestAnswer")', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: `studentId=${studentId}&flashcardId=${flashcardId}&isCorrect=${isCorrect}`
+                });
+
+                // Hiển thị feedback
+                if (isCorrect) {
+                    $button.addClass('list-group-item-success');
+                    showToast('Correct!', 'success');
+                } else {
+                    $button.addClass('list-group-item-danger');
+                    // Đánh dấu đáp án đúng
+                    $slide.find('.mc-option').each(function() {
+                        if ($(this).text().trim() === correctAnswer) {
+                            $(this).addClass('list-group-item-success');
+                        }
+                    });
+                    showToast('Incorrect. The answer was: ' + correctAnswer, 'danger');
+                }
+
+                // Chuyển slide
+                setTimeout(() => {
+                    $slide.hide();
+                    currentSlide++;
+                    if (currentSlide < totalSlides) {
+                        $('#q-' + currentSlide).show();
+                    } else {
+                        $('#q-complete').show();
+                    }
+                }, 1500);
+            });
+        });
+    </script>
+}

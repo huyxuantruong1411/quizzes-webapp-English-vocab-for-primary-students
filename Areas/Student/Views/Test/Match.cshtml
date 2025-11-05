@@ -1,0 +1,76 @@
+﻿@model List<MatchGameItemViewModel>
+
+@{
+    ViewData["Title"] = "Match Game";
+}
+
+<h1><i class="bi bi-grid-3x3-gap me-2"></i> Match Game</h1>
+<h3 class="text-center">Timer: <span id="timer">0.0</span>s</h3>
+
+<div id="match-grid" class="match-grid">
+    @foreach (var item in Model)
+    {
+        <div class="match-card" data-match-id="@item.MatchId">
+            @item.Text
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            let selected = null;
+            let pairsFound = 0;
+            const totalPairs = @(Model.Count / 2);
+            let startTime = new Date();
+            let timerInterval = setInterval(updateTimer, 100);
+
+            function updateTimer() {
+                let diff = (new Date() - startTime) / 1000;
+                $('#timer').text(diff.toFixed(1));
+            }
+
+            $('.match-card').on('click', function () {
+                const $card = $(this);
+
+                if ($card.hasClass('matched') || $card.hasClass('selected')) {
+                    return;
+                }
+
+                $card.addClass('selected');
+
+                if (selected === null) {
+                    selected = $card;
+                } else {
+                    let $firstCard = selected;
+                    selected = null;
+
+                    if ($firstCard.data('match-id') === $card.data('match-id')) {
+                        $firstCard.removeClass('selected').addClass('matched');
+                        $card.removeClass('selected').addClass('matched');
+
+                        pairsFound++;
+                        showToast('Matched!', 'success');
+
+                        if (pairsFound === totalPairs) {
+                            clearInterval(timerInterval);
+                            let totalTime = $('#timer').text();
+                            showToast(`Complete! Time: ${totalTime}s`, 'success');
+                            setTimeout(() => {
+                                window.location.href = '@Url.Action("Index", "Home", new { area = "Student" })';
+                            }, 2000);
+                        }
+                    } else {
+                        $firstCard.addClass('error');
+                        $card.addClass('error');
+
+                        setTimeout(() => {
+                            $firstCard.removeClass('selected error');
+                            $card.removeClass('selected error');
+                        }, 500);
+                    }
+                }
+            });
+        });
+    </script>
+}

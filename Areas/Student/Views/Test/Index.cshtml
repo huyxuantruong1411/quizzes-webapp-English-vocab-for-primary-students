@@ -1,0 +1,59 @@
+﻿@{
+    ViewData["Title"] = "Start Test";
+    int studySetId = ViewBag.StudySetId;
+}
+
+<a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary btn-sm mb-2">
+    <i class="bi bi-arrow-left"></i> Back to Sets
+</a>
+
+<h1><i class="bi bi-check2-circle me-2"></i> Choose Test Mode (UC-HS-04)</h1>
+<p>Select a game to test your knowledge.</p>
+
+<div class="list-group">
+    <a asp-action="MultipleChoice" asp-route-studySetId="@studySetId" asp-route-mode="TermToDef"
+       class="list-group-item list-group-item-action d-flex align-items-center">
+        <i class="bi bi-list-check fs-2 me-3 text-primary"></i>
+        <div>
+            <h5 class="mb-1">Multiple Choice (Hỏi Thuật ngữ)</h5>
+            <p class="mb-0 text-muted">Câu hỏi là Thuật ngữ, chọn 1 trong 4 Định nghĩa.</p>
+        </div>
+    </a>
+
+    <a asp-action="MultipleChoice" asp-route-studySetId="@studySetId" asp-route-mode="DefToTerm"
+       class="list-group-item list-group-item-action d-flex align-items-center">
+        <i class="bi bi-list-check fs-2 me-3 text-primary"></i>
+        <div>
+            <h5 class="mb-1">Multiple Choice (Hỏi Định nghĩa)</h5>
+            <p class="mb-0 text-muted">Câu hỏi là Định nghĩa, chọn 1 trong 4 Thuật ngữ.</p>
+        </div>
+    </a>
+
+    <a asp-action="MultipleChoice" asp-route-studySetId="@studySetId" asp-route-mode="Mixed"
+       class="list-group-item list-group-item-action d-flex align-items-center">
+        <i class="bi bi-list-check fs-2 me-3 text-primary"></i>
+        <div>
+            <h5 class="mb-1">Multiple Choice (Xáo trộn)</h5>
+            <p class="mb-0 text-muted">Hệ thống tự động xáo trộn 2 chế độ trên.</p>
+        </div>
+    </a>
+    <a asp-action="Match" asp-route-studySetId="@studySetId"
+       class="list-group-item list-group-item-action d-flex align-items-center mt-3">
+        <i class="bi bi-grid-3x3-gap fs-2 me-3 text-success"></i>
+        <div>
+            <h5 class="mb-1">Match Game</h5>
+            <p class="mb-0 text-muted">Ghép thuật ngữ và định nghĩa.</p>
+        </div>
+    </a>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            @if (TempData["Error"] != null)
+            {
+                    <text>showToast('@TempData["Error"]', 'danger');</text>
+            }
+        });
+    </script>
+}

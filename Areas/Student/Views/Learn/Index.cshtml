@@ -1,0 +1,124 @@
+﻿@using System.Security.Claims
+@model List<Flashcard>
+
+@{
+    ViewData["Title"] = "Learn Mode";
+    var studentId = System.Security.Claims.ClaimTypes.NameIdentifier;
+    var studentIdValue = User.FindFirstValue(studentId);
+}
+
+<a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary btn-sm mb-2">
+    <i class="bi bi-arrow-left"></i> Back to Sets
+</a>
+
+<h1><i class="bi bi-card-text me-2"></i> Learn Mode (UC-HS-03)</h1>
+<p>Click the card to flip. Mark if you knew the answer.</p>
+
+<div class="text-center mb-2">
+    <h4 id="counter">Card 1 of @Model.Count</h4>
+</div>
+
+<div class="flashcard-container">
+    <div id="flashcard" class="flashcard">
+        <div class="flashcard-face flashcard-front" id="card-front"></div>
+        <div class="flashcard-face flashcard-back" id="card-back"></div>
+    </div>
+</div>
+
+<div class="learn-controls">
+    <button id="btn-unknown" class="btn btn-danger btn-lg w-50 me-2">
+        <i class="bi bi-x-lg me-1"></i> I didn't know
+    </button>
+    <button id="btn-known" class="btn btn-success btn-lg w-50 ms-2">
+        <i class="bi bi-check-lg me-1"></i> I knew this
+    </button>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            const cards = @Html.Raw(Json.Serialize(Model.Select(c => new {
+                id = c.Id,
+                term = c.Term,
+                definition = c.Definition
+            })));
+            const studentId = "@studentIdValue";
+            let currentCardIndex = 0;
+            let queue = [...cards];
+            let isFlipped = false;
+
+            const cardElement = $('#flashcard');
+            const cardFront = $('#card-front');
+            const cardBack = $('#card-back');
+            const counter = $('#counter');
+            const btnKnown = $('#btn-known');
+            const btnUnknown = $('#btn-unknown');
+
+            function loadCard(index) {
+                if (index >= queue.length) {
+                    showToast("Session complete! Reviewing cards you missed...", "info");
+                    var wrongCards = queue.slice(cards.length);
+                    if (wrongCards.length > 0) {
+                        queue = [...wrongCards];
+                        currentCardIndex = 0;
+                        loadCard(currentCardIndex);
+                    } else {
+                        window.location.href = '@Url.Action("Index", "Home", new { area = "Student" })';
+                        return;
+                    }
+                }
+
+                const card = queue[index];
+                isFlipped = false;
+                cardElement.removeClass('is-flipped');
+
+                cardFront.text(card.term);
+                cardBack.text(card.definition);
+
+                counter.text(`Card ${index + 1} of ${queue.length}`);
+
+                // SỬA: Xóa 2 dòng vô hiệu hóa nút
+                // btnKnown.prop('disabled', true);
+                // btnUnknown.prop('disabled', true);
+            }
+
+            // Lật thẻ
+            cardElement.on('click', function () {
+                isFlipped = !isFlipped;
+                cardElement.toggleClass('is-flipped');
+                
+                // SỬA: Xóa 2 dòng logic vô hiệu hóa
+                // btnKnown.prop('disabled', !isFlipped);
+                // btnUnknown.prop('disabled', !isFlipped);
+            });
+
+            // Ghi nhận câu trả lời
+            async function recordAnswer(isCorrect) {
+                const card = queue[currentCardIndex];
+
+                // Gửi AJAX
+                await fetch('@Url.Action("RecordAnswer")', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    },
+                    body: `studentId=${studentId}&flashcardId=${card.id}&isCorrect=${isCorrect}`
+                });
+
+                if (!isCorrect) {
+                    // Quy tắc: Sai, đưa về cuối hàng đợi
+                    queue.push(card);
+                }
+
+                currentCardIndex++;
+                loadCard(currentCardIndex);
+            }
+
+            btnKnown.on('click', () => recordAnswer(true));
+            btnUnknown.on('click', () => recordAnswer(false));
+
+            // Tải thẻ đầu tiên
+            loadCard(currentCardIndex);
+        });
+    </script>
+}

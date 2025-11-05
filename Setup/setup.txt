@@ -1,0 +1,17 @@
+# EF Core Tools
+Install-Package Microsoft.EntityFrameworkCore.Tools
+
+# Provider cho SQL Server
+Install-Package Microsoft.EntityFrameworkCore.SqlServer
+
+# Nếu muốn bật Lazy Loading (không bắt buộc)
+Install-Package Microsoft.EntityFrameworkCore.Proxies
+
+Install-Package Microsoft.EntityFrameworkCore
+Install-Package Microsoft.EntityFrameworkCore.SqlServer
+Install-Package Microsoft.EntityFrameworkCore.Tools
+
+Scaffold-DbContext "Server=HEDI-SNOWY\SQLEXPRESS;Database=VocabularyDB;Integrated Security=True;Encrypt=True;TrustServerCertificate=True;" Microsoft.EntityFrameworkCore.SqlServer -OutputDir Models -Context VocabularyDBContext -Force
+
+
+Install-Package BCrypt.Net-Next

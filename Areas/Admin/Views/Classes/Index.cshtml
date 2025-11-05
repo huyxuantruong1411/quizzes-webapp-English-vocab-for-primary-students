@@ -1,0 +1,54 @@
+﻿@model IEnumerable<ClassViewModel>
+
+@{
+    ViewData["Title"] = "Manage Classes";
+}
+
+<h1>Manage Classes</h1>
+
+<a asp-action="Create" class="btn btn-primary mb-3">Create New Class</a>
+
+<table class="table table-striped data-table">
+    <thead>
+        <tr>
+            <th>Class Name</th>
+            <th>Description</th>
+            <th>Teacher</th>
+            <th>Students</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.ClassName</td>
+                <td>@item.Description</td>
+                <td>@item.TeacherName</td>
+                <td>@item.StudentCount</td>
+                <td>
+                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-info btn-sm">Edit</a>
+                    <form asp-action="Delete" asp-route-id="@item.Id" method="post" style="display:inline;">
+                        <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Are you sure?');">Delete</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@if (TempData["Success"] != null)
+{
+    <script>showToast('@TempData["Success"]', 'success');</script>
+}
+@if (TempData["Error"] != null)
+{
+    <script>showToast('@TempData["Error"]', 'danger');</script>
+}
+
+@section Scripts {
+    <script src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
+    <script>
+        $('.data-table').DataTable();
+    </script>
+}

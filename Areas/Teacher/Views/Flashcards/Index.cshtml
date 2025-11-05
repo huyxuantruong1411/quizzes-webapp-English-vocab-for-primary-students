@@ -1,0 +1,136 @@
+﻿@model IEnumerable<Flashcard>
+
+@{
+    ViewData["Title"] = $"Manage: {ViewBag.StudySetTitle}";
+    int studySetId = ViewBag.StudySetId;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <a asp-controller="StudySets" asp-action="Index" class="btn btn-outline-secondary btn-sm mb-2">
+            <i class="bi bi-arrow-left"></i> Back to Study Sets
+        </a>
+        <h1><i class="bi bi-card-text me-2"></i> Manage Flashcards</h1>
+        <h4 class="text-muted">Set: @ViewBag.StudySetTitle</h4>
+    </div>
+    <button type="button" class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#createModal">
+        <i class="bi bi-plus-circle me-1"></i> Add New Flashcard
+    </button>
+</div>
+
+<table class="table table-hover align-middle">
+    <thead class="table-light">
+        <tr>
+            <th>Term</th>
+            <th>Definition</th>
+            <th style="width: 150px;">Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Term</td>
+                <td>@item.Definition</td>
+                <td>
+                    <button type="button" class="btn btn-info btn-sm btn-edit"
+                            data-bs-toggle="modal" data-bs-target="#editModal"
+                            data-id="@item.Id">
+                        <i class="bi bi-pencil"></i>
+                    </button>
+                    <form asp-action="Delete" asp-route-id="@item.Id" method="post" style="display:inline;" onsubmit="return confirm('Delete this flashcard?');">
+                        <button type="submit" class="btn btn-danger btn-sm">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<div class="modal fade" id="createModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="Create" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add New Flashcard</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="StudySetId" value="@studySetId" />
+                    <div class="form-group mb-3">
+                        <label for="Term" class="control-label">Term</label>
+                        <input name="Term" class="form-control" required />
+                    </div>
+                    <div class="form-group mb-3">
+                        <label for="Definition" class="control-label">Definition</label>
+                        <textarea name="Definition" class="form-control" rows="3" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Create</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="Edit" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Flashcard</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="StudySetId" value="@studySetId" />
+                    <input type="hidden" id="edit-Id" name="Id" />
+                    <div class="form-group mb-3">
+                        <label for="Term" class="control-label">Term</label>
+                        <input id="edit-Term" name="Term" class="form-control" required />
+                    </div>
+                    <div class="form-group mb-3">
+                        <label for="Definition" class="control-label">Definition</label>
+                        <textarea id="edit-Definition" name="Definition" class="form-control" rows="3" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Logic cho Edit Modal
+            $('.btn-edit').on('click', function () {
+                var cardId = $(this).data('id');
+
+                // Gọi AJAX đến Controller để lấy data
+                $.get('/Teacher/Flashcards/GetFlashcardJson/' + cardId, function (data) {
+                    // Điền data vào form
+                    $('#edit-Id').val(data.id);
+                    $('#edit-Term').val(data.term);
+                    $('#edit-Definition').val(data.definition);
+                });
+            });
+
+            // Hiển thị Toast
+            @if (TempData["Success"] != null)
+            {
+                    <text>showToast('@TempData["Success"]', 'success');</text>
+            }
+            @if (TempData["Error"] != null)
+            {
+                    <text>showToast('@TempData["Error"]', 'danger');</text>
+            }
+        });
+    </script>
+}

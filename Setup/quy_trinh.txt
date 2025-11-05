@@ -1,0 +1,410 @@
+Tuyệt — dưới đây là kế hoạch phát triển chia theo **giai đoạn rõ ràng** (từ ý tưởng → hoàn thiện toàn bộ use-case), kèm **to-do list chi tiết** cho từng bước (backend + frontend), **mẫu prompt** đầy đủ bằng **English** mà bạn có thể copy → paste vào Grok AI (hoặc bất kỳ mô hình AI nào) để sinh code/phiên bản tài liệu tương ứng. Mình đã **căn chỉnh cho Visual Studio 2022 và .NET 9** như bạn nói.
+
+Mình trình bày theo 2 phần cho mỗi giai đoạn:
+
+1. Tóm tắt tiếng Việt + checklist hành động cụ thể (dễ theo dõi).
+2. Prompt tiếng Anh, ready-to-run cho Grok AI (dạng directive, dính với project files bạn đã upload).
+
+---
+
+# Tổng quan các giai đoạn (high level)
+
+1. Discovery & Requirements (Khảo sát, bổ sung nghiệp vụ)
+2. Architecture & Data Model (Kiến trúc, DB schema)
+3. Identity & RBAC implementation (Đăng nhập, phân quyền — model: Admin tạo user)
+4. Backend scaffolding (DbContext, Repositories, Services)
+5. Areas / Controllers / APIs (Phân khu chức năng: Admin/Teacher/Student)
+6. Frontend Views & UX (Razor Views, layouts, responsiveness)
+7. Business logic & Mastery algorithms (FlashcardMastery, Learn/Test logic)
+8. Tests & QA (Unit/Integration/E2E)
+9. Deployment & CI/CD (Build, DB migrations, release)
+10. Monitoring, Maintenance & Future-proofing
+
+---
+
+# 1) Discovery & Requirements — (Duration: 1–2 days)
+
+Mục tiêu: đảm bảo Grok/Team hiểu hoàn toàn nghiệp vụ, bổ sung missing cases, và xuất ra danh sách feature / actor rõ ràng.
+
+Checklist (concrete):
+
+* Dùng file `usecase.txt` + `ASP.NET Core Quizlet Clone...md` làm nguồn truth.
+* Liệt kê *complete* feature list per actor (Admin, Teacher, Student).
+* Ghi rõ business rules: no public registration; Admin-only creation; default password flow; password reset policy; audit logging for created accounts.
+* Xác định edge cases: admin deletes teacher → what happens to classes/studysets; student transferred class; teacher leaves.
+* Xuất thành Acceptance Criteria (Given-When-Then) cho từng usecase.
+
+Prompt for Grok AI (English — paste into Project Instructions):
+
+```
+Read all attached files (usecase.txt, ASP.NET Core Quizlet Clone - Comprehensive Develop.md, setup.txt).
+Produce a complete, exhaustive Requirements & Acceptance Criteria document for the Vocabulary Learning System.
+- Enumerate features per actor: Admin (Coordinator), Teacher, Student.
+- For each feature, provide 3 acceptance criteria in Given-When-Then format.
+- Highlight missing/ambiguous cases from the files and propose concrete rules (e.g., what happens when Admin deletes Teacher; password reset flows; account locking policy; email format/validation).
+- Produce a prioritized backlog (MVP, v1, v2).
+- Target environment: Visual Studio 2022, .NET 9, SQL Server.
+Output: requirements.md (markdown) and backlog.csv (columns: priority, title, description, actor, est_story_points).
+```
+
+---
+
+# 2) Architecture & Data Model — (Duration: 1–3 days)
+
+Mục tiêu: Thiết kế DB schema final, ER diagram, migration scripts.
+
+Checklist:
+
+* Tạo final ER diagram and SQL scripts.
+* Bảo đảm Identity extension (AspNetUsers + FullName + ClassId + Role).
+* Implement `FlashcardMastery` and revised `StudentProgress` per usecase.
+* Provide sample seed data (roles, admin account, 1 teacher, 2 students, 1 class, 1 studyset).
+* Provide DB constraints, indices, FK and ON DELETE behaviors.
+* Provide migration script (T-SQL) + EF Core scaffold instructions.
+
+Concrete SQL schema snippets (illustrative — include in prompt):
+
+* AspNetUsers extended columns: FullName nvarchar(100), ClassId int NULL.
+* Classes, StudySets, Flashcards, FlashcardMastery, StudentProgress (as in your usecase.txt).
+
+Prompt for Grok AI:
+
+```
+Using the approved requirements document, produce:
+1) A complete ER diagram (as markdown image link or ASCII) and final SQL DDL scripts for SQL Server, including:
+   - AspNetUsers (Identity) extended fields: FullName nvarchar(100), ClassId int NULL
+   - Roles: Admin, Teacher, Student
+   - Classes, StudySets, Flashcards, StudentProgress (revised), FlashcardMastery
+   - All necessary FK constraints, UNIQUE constraints, indices for performance on queries used by UI (e.g., StudentProgress lookups).
+   - ON DELETE cascade rules and explicit behavior when Teacher or Class is deleted.
+2) Provide EF Core Database-First scaffold command for Visual Studio 2022/.NET 9 (dotnet ef or Scaffold-DbContext).
+3) Provide a SQL seed script creating roles and an admin user (with hashed password compatible with ASP.NET Identity) and sample data.
+Output: schema.sql, ef_scaffold_steps.txt, seed.sql.
+```
+
+Notes for you: require user password creation flow (Admin sets password; admin optionally forces change on first login) — include in requirements.
+
+---
+
+# 3) Identity & RBAC Implementation — (Duration: 1–2 days)
+
+Mục tiêu: Implement Identity with policy-based auth; no registration pages; admin-only user management.
+
+Checklist:
+
+* Configure ASP.NET Core Identity for .NET 9.
+* Remove/disable Register endpoints and pages.
+* Implement Admin area with CreateTeacher/CreateStudent forms (strong validation).
+* Password policy: min length, complexity or allow admin to set initial random password + email (email sending optional).
+* First-login flow: force password change or require reset.
+* Implement account lockout after N failed attempts.
+* Audit log each user creation with CreatedBy, CreatedAt.
+
+Prompt for Grok AI:
+
+```
+Generate an ASP.NET Core Identity implementation for .NET 9 in Visual Studio 2022 with the following constraints:
+- No public registration: disable/remove registration endpoints and UI.
+- Only Admin area can create Teacher and Student accounts. The create form must capture: Email, FullName, ClassId (optional for Teacher), Role selection (Teacher/Student), initial password (or option to generate random one).
+- Add a field 'ForceChangePasswordOnFirstLogin' and implement the flow forcing the user to change password at first login.
+- Configure password policy, lockout (e.g., 5 failed attempts), and cookie auth settings.
+- Seed roles Admin/Teacher/Student and one initial admin account.
+- Output: Identity setup code, Admin area Controllers/Views, migrations, and documentation on how to change passwords and reset accounts.
+```
+
+---
+
+# 4) Backend Scaffolding (Repositories, Services, DTOs) — (Duration: 2–4 days)
+
+Mục tiêu: Generate clean architecture skeleton: Controllers call Services -> Repositories -> DbContext. Async and unit-testable.
+
+Checklist:
+
+* Scaffold DbContext and EF models from DB-first or code-first as chosen.
+* Create GenericRepository<T>, UnitOfWork (optional), and domain-specific repos (StudySetRepo, FlashcardRepo, MasteryRepo).
+* Service layer: IStudySetService, IFlashcardService, IProgressService, IUserManagementService.
+* DTOs/ViewModels for API and Views.
+* Automapper profiles if needed.
+* Validation: FluentValidation or DataAnnotations.
+
+Prompt for Grok AI:
+
+```
+Scaffold the backend project structure for .NET 9 following Clean Architecture:
+- Projects: Web (MVC), Core (domain interfaces & DTOs), Infrastructure (EF Core repositories), Services (business logic).
+- Provide GenericRepository<T> with async CRUD, and concrete repos: StudySetRepository, FlashcardRepository, FlashcardMasteryRepository, StudentProgressRepository, UserRepository (wrapping ASP.NET Identity user store).
+- Create service interfaces and implementations: IStudySetService, IFlashcardService, IProgressService, IUserManagementService. Include method signatures and summaries.
+- Provide example Unit Tests for one service using xUnit and Moq.
+Output: file structure, key code files, DI registration snippet for Program.cs.
+```
+
+---
+
+# 5) Areas / Controllers / APIs — (Duration: 2–4 days)
+
+Mục tiêu: Implement Areas and all controllers per actor, list endpoints / actions.
+
+Checklist per Area:
+
+Admin Area:
+
+* Dashboard
+* UsersController: List/Create/Edit/Delete Teacher & Student (Create generates email+password)
+* ClassesController: CRUD Classes, assign Teacher, add/remove students
+* AuditController: view creation logs
+  Teacher Area:
+* Dashboard
+* StudySetController: CRUD StudySets
+* FlashcardController: CRUD flashcards for a StudySet
+* ClassController: view class roster, view student progress
+  Student Area:
+* Dashboard
+* StudySetsController: list assigned StudySets
+* LearnController: Flashcard mode UI endpoints (start session, record answer)
+* TestController: multiple-choice match endpoints, results submission
+  Shared / API:
+* AuthController: Login (no register), Logout
+* AccountController: ChangePassword (first login), ForgotPassword (Admin-only? or via email)
+* API endpoints for progress updates (JSON) for SPA parts if any.
+
+Prompt for Grok AI:
+
+```
+Scaffold MVC Areas and controllers for Admin, Teacher, Student.
+- For each area, generate controllers with action methods (list below).
+- Include attribute-based authorization [Authorize(Roles="Admin")] etc.
+- For each controller action, provide method summary, route, required viewmodel/DTOs, and sample Razor view stub.
+- Produce OpenAPI-style documentation (list endpoints, HTTP method, route, input model, output).
+Output: controllers.zip (files) and api_documentation.md.
+```
+
+Also include sample routes: `/Admin/Users/Create`, `/Teacher/StudySet/Edit/5`, `/Student/Learn/Start/3`.
+
+---
+
+# 6) Frontend Views & UX — (Duration: 3–6 days)
+
+Mục tiêu: Razor views for each controller, consistent layout, Areas use specific navigation.
+
+Checklist:
+
+* Master Layout + area-specific layouts.
+* Login page (common), admin user management views, teacher studyset/flashcard pages, student learn/test pages.
+* Use Bootstrap 5 components; Chart.js for progress.
+* Accessibility: keyboard navigation for flashcards, responsive mobile fallback.
+* Client-side validation (unobtrusive), server-side validation messages.
+* Implement "Force change password" UI on first login.
+
+Prompt for Grok AI:
+
+```
+Generate Razor Views (Bootstrap 5) for the following:
+- Shared _Layout, _LoginPartial, navbars for each Area.
+- Admin: Users Create/Edit/List, Classes Create/Edit/List.
+- Teacher: StudySet List/Create/Edit, Flashcard Create/Edit within StudySet.
+- Student: StudySet List, Learn Mode view with flip animation, Test Mode (MCQ) UI, Progress view with Chart.js.
+Include JavaScript stubs for interactive parts (flashcard flip, match game, AJAX progress update). Provide sample CSS classes and responsive behavior.
+Output: views.zip (folders per area).
+```
+
+---
+
+# 7) Business Logic & Mastery Algorithms — (Duration: 2–4 days)
+
+Mục tiêu: Implement mastery rules exactly (unseen/learning/mastered), session queue, streak updates.
+
+Checklist:
+
+* Implement FlashcardMastery service: UpdateOnAnswer(studentId, flashcardId, isCorrect)
+
+  * Update CorrectStreak, MasteryState transitions
+* Implement learning session queue algorithm: prioritize Learning > Unseen > Mastered
+* Implement Test scoring and update mastery only after session end or per question as specified.
+* Provide deterministic unit tests with seed data to validate transitions.
+
+Prompt for Grok AI:
+
+```
+Implement business logic for mastery tracking and learning/test sessions:
+- Provide FlashcardMasteryService with methods:
+  - GetSessionQueue(studentId, studySetId, sessionSize)
+  - RecordAnswer(studentId, flashcardId, isCorrect)
+  - RecalculateStudentProgress(studentId, studySetId)
+- Implement rules:
+  - Unseen -> Mastered if 2 consecutive correct
+  - Learning -> Mastered after 2 consecutive correct
+  - Mastered -> Learning when answered wrong
+- Provide unit tests (xUnit) covering state transitions and edge cases.
+Output: services/FlashcardMasteryService.cs and tests.
+```
+
+---
+
+# 8) Tests & QA — (Duration: 2–4 days)
+
+Mục tiêu: Provide automated tests and manual test checklist.
+
+Checklist:
+
+* Unit tests: services, repos (mocked), controllers (controller tests).
+* Integration tests: database (InMemory or test SQL).
+* E2E tests: Playwright or Selenium to simulate Admin creates user, student logs in, does learn/test.
+* Security tests: ensure no page accessible anonymously; ensure role-only pages blocked.
+* Manual QA checklist: regression scenarios, acceptance tests per UseCase.
+
+Prompt for Grok AI:
+
+```
+Create testing suites:
+- Unit tests for FlashcardMasteryService and IStudySetService using xUnit and Moq.
+- Integration test with EF InMemory to verify DB interactions for StudentProgress updates.
+- Provide Playwright E2E test scripts:
+  - Admin creates Teacher & Student
+  - Student logs in and completes a Learn session
+  - Validate progress updates
+- Produce a QA checklist (manual) mapping to acceptance criteria.
+Output: tests.zip and qa_checklist.md.
+```
+
+---
+
+# 9) Deployment & CI/CD — (Duration: 1–3 days)
+
+Mục tiêu: Build pipeline and deployment docs; migrations.
+
+Checklist:
+
+* Provide GitHub Actions pipeline or Azure DevOps pipeline for build/test/deploy.
+* Dotnet publish steps for .NET 9; DB migration step (dotnet ef database update).
+* Provide appsettings templates for Production/Dev (connection strings, keys).
+* Provide instructions for hosting: IIS with Application Pool (Windows) or Dockerfile (optional).
+* Provide backup plan for DB and migrations.
+
+Prompt for Grok AI:
+
+```
+Generate CI/CD pipeline (GitHub Actions) for .NET 9:
+- Steps: checkout → restore → build → test → publish artifact → deploy (IIS via webdeploy) or produce docker image.
+- Include a DB migration step applying EF migrations to target SQL Server.
+- Include secrets instructions (how to set connection string and identity keys).
+- Output: .github/workflows/ci-cd.yml and deployment_instructions.md.
+```
+
+---
+
+# 10) Monitoring, Maintenance & Long-term considerations — (Duration: ongoing)
+
+Mục tiêu: make system maintainable and future-proof.
+
+Checklist:
+
+* Logging via Serilog + rolling file + structured logs.
+* Health endpoints, metrics for progress query performance.
+* Archival strategy for large flashcard sets / analytics.
+* Data retention, GDPR/Privacy considerations (students’ data).
+* Roadmap: features for v2 (email notifications, import/export, analytics dashboards).
+
+Prompt for Grok AI:
+
+```
+Produce a Maintenance & Monitoring plan:
+- Logging (Serilog) configuration, log retention.
+- Health checks endpoints, recommended alerting thresholds.
+- Backup & restore steps for SQL Server.
+- Data retention policy for StudentProgress & FlashcardMastery.
+- Suggested roadmap for next 3 quarters.
+Output: monitoring_and_maintenance.md.
+```
+
+---
+
+# Extra: Example high-detail to-do list (developer sprint-ready)
+
+(MVP = deliver within 2–4 sprints)
+
+Sprint 0 — Preparation (1 day)
+
+* Create repo, branches
+* Add project skeleton, README
+* Configure CI basic build
+
+Sprint 1 — Auth & Admin (1 week)
+
+* Implement Identity, disable register.
+* Admin Area Users CRUD.
+* DB schema + seed roles/admin.
+* Unit tests for user creation.
+
+Sprint 2 — StudySets & Flashcards (1 week)
+
+* Teacher Area: StudySet CRUD.
+* Flashcard CRUD.
+* Student view to list StudySets.
+* Basic Learn page UI (flip cards).
+
+Sprint 3 — Mastery & Tests (1 week)
+
+* FlashcardMastery table + service.
+* Learn session queue & recording.
+* Test mode (MCQ) implementation & scoring.
+* Integration tests.
+
+Sprint 4 — Polish & Deployment (1 week)
+
+* Progress charts + UX polish.
+* E2E tests.
+* CI/CD + deployment to staging.
+* Documentation & handover.
+
+---
+
+# Mẫu prompt để paste 1 lúc (big single prompt)
+
+Nếu bạn muốn một prompt duy nhất cho Grok để “run” toàn bộ pipeline theo thứ tự (Grok sẽ xuất step-by-step deliverables), dùng mẫu này:
+
+```
+You are building a production-ready ASP.NET Core MVC 8/ .NET 9 vocabulary learning system for Visual Studio 2022. Use the attached files (usecase.txt, ASP.NET Core Quizlet Clone - Comprehensive Develop.md, setup.txt) as the specification.
+Perform the work in phases and output artifacts for each phase. For each phase, produce code + documentation exactly as requested below.
+
+Phase 1: Requirements — produce requirements.md and backlog.csv with prioritized tasks and acceptance criteria (Given-When-Then) for each feature.
+Phase 2: DB Schema — produce schema.sql, seed.sql, and ef_scaffold_steps.txt.
+Phase 3: Identity — produce code for Identity configuration, Admin area user management controllers/views, and migration files. Enforce no registration and ForceChangePasswordOnFirstLogin.
+Phase 4: Backend skeleton — produce Core/Services/Infrastructure project structure and DI registration; GenericRepository and concrete repos.
+Phase 5: Areas & Controllers — scaffold Admin/Teacher/Student controllers with routes and viewmodels; produce api_documentation.md.
+Phase 6: Views & UI — produce Razor views (areas) stubs, JS for flashcards, and Chart.js progress views.
+Phase 7: Business Logic — implement FlashcardMasteryService with full logic and unit tests.
+Phase 8: Tests — produce unit + integration + Playwright E2E scripts.
+Phase 9: CI/CD & Deployment — produce GitHub Actions pipeline and deployment_instructions.md.
+Phase 10: Monitoring & Maintenance — produce monitoring_and_maintenance.md and a 3-quarter roadmap.
+
+Constraints:
+- No public registration; only Admin can create accounts.
+- Visual Studio 2022 and .NET 9 target.
+- Clean Architecture: Web(Core)/Core/Infrastructure/Services separation.
+- Provide sample data seed with Admin user and roles.
+- Prefer async patterns and DI.
+- Provide unit tests for key business logic.
+
+Return: A zip with folders per phase containing files named above. Also include a short README explaining how to run each phase locally.
+```
+
+---
+
+# Một vài lưu ý thực tế & best-practices
+
+* **Mật khẩu ban đầu**: nếu bạn không muốn triển khai email, Admin có thể tạo tài khoản với password tạm thời và buộc đổi khi login.
+* **Audit**: lưu CreatedBy, CreatedAt cho mọi user/class/studyset hoạt động.
+* **Soft delete** cho StudySet/Flashcard để tránh mất dữ liệu khi xóa.
+* **Indexes**: on (StudentId, StudySetId) in StudentProgress and FlashcardMastery for fast lookups.
+* **Migrations**: dùng EF migrations but keep SQL seed script for seeding roles/admin — Identity hashing easier via runtime seeder.
+* **Backups**: automatic DB backups if on production SQL Server.
+
+---
+
+Nếu bạn muốn, mình sẽ:
+
+* Chuyển toàn bộ checklist ở trên thành **project board** (CSV hoặc GitHub Issues template).
+* Viết **cụ thể file `requirements.md`** ngay bây giờ từ những file bạn đã upload (mình sẽ generate Acceptance Criteria cho từng UC).
+* Hoặc **generate the DB schema.sql** ngay — bạn muốn bắt đầu từ phần nào?
+
+Chọn 1 trong 3 hành động: generate `requirements.md`, generate `schema.sql`, hoặc create the Sprint board (CSV). Mình sẽ bắt tay làm phần bạn chọn ngay trong lần trả lời này.

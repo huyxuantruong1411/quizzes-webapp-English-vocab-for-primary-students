@@ -1,0 +1,172 @@
+# Requirements & Acceptance Criteria
+
+## Introduction
+
+This document provides a complete and exhaustive set of requirements and acceptance criteria for the Vocabulary Learning System, an ASP.NET Core MVC web application inspired by Quizlet but tailored for classroom-based vocabulary learning. The system follows a Clean Architecture and Database-First approach using Entity Framework Core (EF Core) for ORM and SQL Server as the database. It implements strict role-based authentication with no public registration—only the Admin (Coordinator) can create Teacher and Student accounts.
+
+Key constraints:
+- All users must log in to access any page.
+- Roles: Admin (Coordinator), Teacher, Student.
+- Target environment: Visual Studio 2022, .NET 9, SQL Server Express.
+- Technical stack: ASP.NET Core MVC (aligned with .NET 9), EF Core (Database-First), Bootstrap 5, jQuery, Chart.js, Role-based Identity Authentication, Dependency Injection, Repository Pattern.
+- Learning modes: Flashcard Mode (Learn) and Test Mode (multiple-choice and match-type quizzes).
+- Mastery logic: Adaptive tracking per flashcard (states: Unseen, Learning, Mastered) with rules for state transitions and mastery percentage calculation.
+- Areas: /Admin (user/class management), /Teacher (content management), /Student (learning interfaces).
+
+The features are enumerated per actor, drawing from the provided files (usecase.txt for core use cases and data models, ASP.NET Core Quizlet Clone - Comprehensive Develop.md for architecture and additional inspirations like progress tracking with Chart.js, and setup.txt for EF Core package installations and scaffolding commands). Each feature includes at least 3 acceptance criteria in Given-When-Then format.
+
+## Features per Actor
+
+### Admin (Coordinator)
+Manages organizational structure, including users and classes.
+
+1. **Manage Accounts (CRUD for Teachers and Students) - UC-NDP-01**
+   - Create, edit, delete Teacher and Student accounts, assigning initial email, password, and organizational context (e.g., ClassId for Students).
+   - Acceptance Criteria:
+     - Given an authenticated Admin user, When they submit a valid create form with email, full name, role (Teacher/Student), and initial password, Then a new user is added to AspNetUsers with hashed password, and an audit log entry is created.
+     - Given an authenticated Admin user viewing a user list, When they select and edit a Teacher's details (e.g., update email), Then the changes are saved, and the user is notified if a password reset is required.
+     - Given an authenticated Admin user, When they delete a Student account, Then the account is removed from AspNetUsers, associated progress data is cascaded deleted, and classes are updated to remove the student.
+
+2. **Manage Classes (CRUD for Classes) - UC-NDP-02**
+   - Create, edit, delete classes, including name, description, and assignment of Teachers.
+   - Acceptance Criteria:
+     - Given an authenticated Admin user, When they create a new class with a unique name and description, Then the class is added to the Classes table, and it appears in the class list.
+     - Given an authenticated Admin user, When they edit an existing class's description, Then the updates are persisted, and any assigned Teacher is notified (if email integration is enabled).
+     - Given an authenticated Admin user, When they delete a class, Then the class is removed, associated Students are unassigned (ClassId set to null), and Teachers are notified.
+
+3. **Assign Teachers to Classes - UC-NDP-03**
+   - Assign or reassign Teachers to specific classes.
+   - Acceptance Criteria:
+     - Given an authenticated Admin user viewing a class, When they select an available Teacher from a dropdown and assign, Then the TeacherId in Classes is updated, and the Teacher gains access to view the class.
+     - Given an authenticated Admin user, When they reassign a Teacher from one class to another, Then the old class's TeacherId is set to null (or reassigned), and progress tracking permissions are updated.
+     - Given an authenticated Admin user attempting to assign a non-Teacher user, When the form is submitted, Then validation fails with an error message, and no changes are made.
+
+4. **Add/Remove Students from Classes - UC-NDP-04**
+   - Add or remove Students from classes, updating ClassId.
+   - Acceptance Criteria:
+     - Given an authenticated Admin user viewing a class roster, When they add a Student by selecting from available users, Then the Student's ClassId is updated, and they gain access to class Study Sets.
+     - Given an authenticated Admin user, When they remove a Student from a class, Then the ClassId is set to null, and the Student's access to class-specific Study Sets is revoked.
+     - Given an authenticated Admin user adding a Student already in another class, When submitted, Then the system prompts for confirmation to transfer, and updates accordingly.
+
+### Teacher
+Manages learning content and tracks student progress.
+
+1. **Login/Logout - UC-GV-01**
+   - Secure authentication and session management.
+   - Acceptance Criteria:
+     - Given a Teacher with valid credentials, When they enter email and password on the login page, Then they are authenticated and redirected to the Teacher dashboard.
+     - Given an authenticated Teacher, When they click logout, Then the session is ended, cookies are cleared, and they are redirected to the login page.
+     - Given a Teacher on first login with a forced password change, When they log in, Then they are redirected to a change password page before accessing the dashboard.
+
+2. **Manage Study Sets (CRUD) - UC-GV-02**
+   - Create, edit, delete Study Sets with titles.
+   - Acceptance Criteria:
+     - Given an authenticated Teacher, When they create a new Study Set with a title, Then it is added to StudySets with CreatorId set, and flashcards can be added.
+     - Given an authenticated Teacher viewing their Study Sets, When they edit a title, Then changes are saved, and associated Student progress is unaffected.
+     - Given an authenticated Teacher, When they delete a Study Set, Then it is removed, flashcards are cascaded deleted, and Student progress records are cleared.
+
+3. **Manage Flashcards in a Study Set - UC-GV-03**
+   - CRUD flashcards (term, definition) within a Study Set.
+   - Acceptance Criteria:
+     - Given an authenticated Teacher editing a Study Set, When they add a new flashcard with term and definition, Then it is added to Flashcards with StudySetId.
+     - Given an authenticated Teacher, When they update a flashcard's definition, Then changes are persisted, and mastery states for Students are reset to Unseen if configured.
+     - Given an authenticated Teacher, When they delete a flashcard, Then it is removed, and associated FlashcardMastery records are deleted.
+
+4. **View Assigned Classes - UC-GV-04**
+   - View list of classes assigned to the Teacher.
+   - Acceptance Criteria:
+     - Given an authenticated Teacher, When they navigate to classes, Then a list of assigned classes (via TeacherId) is displayed with student counts.
+     - Given an authenticated Teacher with no classes, When viewing the page, Then a message prompts them to contact Admin, and no data is shown.
+     - Given an authenticated Teacher, When a class is reassigned by Admin, Then the list updates in real-time (or on refresh) to reflect changes.
+
+5. **Track Student Progress - UC-GV-05**
+   - View progress metrics for Students in assigned classes.
+   - Acceptance Criteria:
+     - Given an authenticated Teacher viewing a class, When selecting a Student, Then mastery percentages and last studied dates are displayed using Chart.js.
+     - Given an authenticated Teacher, When a Student completes a session, Then progress updates are reflected in the view after refresh.
+     - Given an authenticated Teacher, When exporting progress data, Then a CSV is generated with Student details and mastery stats.
+
+### Student
+End-user for learning and testing.
+
+1. **Login/Logout - UC-HS-01**
+   - Secure authentication and session management.
+   - Acceptance Criteria:
+     - Given a Student with valid credentials, When they log in, Then they are redirected to the Student dashboard showing assigned Study Sets.
+     - Given an authenticated Student, When they logout, Then the session ends, and they cannot access protected pages.
+     - Given a Student with expired password, When logging in, Then they are forced to change password.
+
+2. **View Assigned Study Sets - UC-HS-02**
+   - List Study Sets from their class.
+   - Acceptance Criteria:
+     - Given an authenticated Student in a class, When viewing dashboard, Then Study Sets created by the class Teacher are listed with mastery progress bars.
+     - Given an authenticated Student with no class, When viewing, Then a message indicates no assignments, and they contact Teacher/Admin.
+     - Given an authenticated Student, When a new Study Set is added by Teacher, Then it appears after refresh.
+
+3. **Study Vocabulary in Flashcard Mode - UC-HS-03**
+   - Interactive flashcard learning with mastery updates.
+   - Acceptance Criteria:
+     - Given an authenticated Student in a Study Set, When starting Flashcard Mode, Then cards are queued prioritizing Learning/Unseen, and flips update via JS.
+     - Given an authenticated Student marking "Known", When two consecutive correct, Then state changes to Mastered, and mastery percentage updates.
+     - Given an authenticated Student marking "Unknown", When submitted, Then card moves to Learning and is requeued.
+
+4. **Take Multiple-Choice Tests - UC-HS-04**
+   - Quiz mode with questions and scoring.
+   - Acceptance Criteria:
+     - Given an authenticated Student in Test Mode, When starting, Then random questions are generated with 4 options, prioritizing Learning cards.
+     - Given an authenticated Student answering correctly, When submitted, Then streak increases, and mastery updates.
+     - Given an authenticated Student completing a test, When finished, Then score is saved to StudentProgress, and results are displayed.
+
+5. **View Personal Progress - UC-HS-05**
+   - View mastery metrics and history.
+   - Acceptance Criteria:
+     - Given an authenticated Student, When viewing progress, Then Chart.js graphs show mastery percentages per Study Set.
+     - Given an authenticated Student after a session, When refreshing, Then updated LastStudied and MasteryPercentage are shown.
+     - Given an authenticated Student with no progress, When viewing, Then default 0% is displayed with encouragement message.
+
+## Missing/Ambiguous Cases and Proposed Rules
+
+From the files, several areas are ambiguous or missing. Proposals are based on best practices for security, data integrity, and usability:
+
+- **When Admin Deletes Teacher**: Ambiguous in usecase.txt. Proposed: Soft delete (add IsDeleted flag) to preserve history; reassign classes to another Teacher or set TeacherId to null; cascade delete Study Sets only if no Students have progress; notify affected Students/Teachers via dashboard message (email optional in v2).
+- **Password Reset Flows**: Missing details. Proposed: Admin-only reset via dedicated form (generates temporary password); no self-reset; force change on first login using a flag in AspNetUsers; compatible with BCrypt.Net-Next hashing.
+- **Account Locking Policy**: Not specified. Proposed: Lock after 5 failed login attempts for 15 minutes; Admin can unlock via management interface.
+- **Email Format/Validation**: Ambiguous. Proposed: Use standard regex validation (e.g., via DataAnnotations); unique emails enforced; no email sending in MVP (stretch goal for v2).
+- **Teacher Deletion Impact on Study Sets**: Ambiguous. Proposed: Transfer ownership to Admin or another Teacher; prevent deletion if active classes exist.
+- **Student Transfer Between Classes**: Missing. Proposed: When transferring, preserve progress but update ClassId; notify Teacher.
+- **Data Retention/Privacy**: Not addressed. Proposed: Soft deletes for all entities; audit logs for changes; comply with basic GDPR (e.g., export progress on request in v2).
+- **Edge Case: No Flashcards in Study Set**: Proposed: Prevent learning/test modes; show warning to Teacher.
+- **Performance for Large Study Sets**: Proposed: Pagination in lists; indexes on StudentId/StudySetId in progress tables.
+- **Session Timeout**: Proposed: 30 minutes inactivity logout.
+
+## Prioritized Backlog
+The backlog is prioritized into MVP (core functionality for launch), v1 (polish and essentials), v2 (enhancements/stretch goals like charts, exports).
+
+See backlog.csv below for details.
+
+# backlog.csv
+
+| priority | title | description | actor | est_story_points |
+|----------|-------|-------------|-------|------------------|
+| MVP | Manage Accounts | CRUD for Teachers/Students by Admin | Admin | 8 |
+| MVP | Manage Classes | CRUD classes and assignments | Admin | 5 |
+| MVP | Assign Teachers to Classes | Assign/reassign Teachers | Admin | 3 |
+| MVP | Add/Remove Students from Classes | Manage class rosters | Admin | 3 |
+| MVP | Login/Logout (All Roles) | Secure authentication | All | 5 |
+| MVP | Manage Study Sets | CRUD Study Sets by Teacher | Teacher | 8 |
+| MVP | Manage Flashcards | CRUD flashcards in Study Sets | Teacher | 5 |
+| MVP | View Assigned Classes | List classes for Teacher | Teacher | 3 |
+| MVP | View Assigned Study Sets | List for Student | Student | 3 |
+| MVP | Study in Flashcard Mode | Interactive learning | Student | 8 |
+| MVP | Take Tests | Multiple-choice and match quizzes | Student | 8 |
+| v1 | Track Student Progress | View metrics for Teachers | Teacher | 5 |
+| v1 | View Personal Progress | Student progress view | Student | 5 |
+| v1 | Mastery Logic Implementation | State transitions and calculations | System | 8 |
+| v1 | Password Reset via Admin | Admin-only resets | Admin | 3 |
+| v1 | Account Locking | After failed attempts | System | 3 |
+| v1 | Email Validation | Format checks | System | 2 |
+| v2 | Progress Charts with Chart.js | Visualizations | Teacher/Student | 5 |
+| v2 | Export/Import Study Sets (CSV) | Data portability | Teacher | 5 |
+| v2 | Activity Logs | Audit history | Admin | 3 |
+| v2 | Password Force Change on First Login | Security enhancement | All | 3 |
+| v2 | Soft Deletes | For data preservation | System | 5 |
