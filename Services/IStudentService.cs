@@ -1,4 +1,5 @@
-﻿using VocabCoursework.Models;
+﻿using VocabCoursework.Areas.Student.Controllers;
+using VocabCoursework.Models;
 using VocabCoursework.Models.ViewModels;
 
 namespace VocabCoursework.Services
@@ -8,20 +9,29 @@ namespace VocabCoursework.Services
         string? GetCurrentStudentId();
         Task<AspNetUser?> GetStudentWithClassAsync(string studentId);
 
-        // UC-HS-02 & UC-HS-05: Dashboard & Progress
+        // Dashboard & Progress
         Task<IEnumerable<StudentProgress>> GetMyProgressAsync(string studentId);
+        Task UpdateLastStudiedAsync(string studentId, int studySetId);
 
-        // UC-HS-03: Learn (Flashcard Mode)
+        // Learn Mode
         Task<List<Flashcard>> GetLearnSessionAsync(int studySetId, string studentId);
         Task RecordLearnAnswerAsync(string studentId, int flashcardId, bool isCorrect);
 
-        // UC-HS-04: Test (Multiple Choice)
+        // Test Mode
         Task<List<MultipleChoiceQuestionViewModel>> GetMultipleChoiceTestAsync(int studySetId, string mode);
-
-        // UC-HS-04: Test (Match Game)
         Task<List<MatchGameItemViewModel>> GetMatchGameAsync(int studySetId, int pairCount = 6);
 
-        // Logic nền
+        // Exam Mode
+        Task<ExamViewModel> GetExamQuestionsAsync(int studySetId, int questionCount, List<string> questionTypes);
+        Task<int> GetFlashcardCountAsync(int studySetId);
+
+        Task ProcessExamResultAsync(string studentId, int studySetId, List<ExamQuestionResult> results);
+        Task SaveTestResultAsync(string studentId, int studySetId, int score, int totalQuestions, double timeTaken, List<string> wrongTerms);
         Task RecalculateStudySetProgressAsync(string studentId, int studySetId);
+        Task SaveMatchRecordAsync(string studentId, int studySetId, double timeTaken, int difficulty);
+        Task<MatchLeaderboardViewModel> GetMatchLeaderboardAsync(string studentId, int studySetId, int difficulty);
+
+        // --- NEW: Analytics ---
+        Task<List<TermPerformanceViewModel>> GetTopMissedTermsAsync(string studentId, int studySetId);
     }
 }

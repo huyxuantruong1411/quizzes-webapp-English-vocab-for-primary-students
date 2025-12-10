@@ -1,9 +1,9 @@
-﻿// Thêm các using statements cần thiết
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using VocabCoursework.Models;
 using Microsoft.AspNetCore.Identity;
 using VocabCoursework.Data; // THÊM: Cho DataSeeder
 using VocabCoursework.Services; // THÊM: Cho AdminService
+using VocabCoursework.Hubs;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,6 +13,8 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 // 2. Đăng ký DbContext
 builder.Services.AddDbContext<VocabularyDBContext>(options =>
     options.UseSqlServer(connectionString));
+
+builder.Services.AddMemoryCache();
 
 builder.Services.AddIdentity<AspNetUser, AspNetRole>(options =>
 {
@@ -58,6 +60,10 @@ builder.Services.AddScoped<IStudentService, StudentService>();
 
 
 builder.Services.AddControllersWithViews();
+
+builder.Services.AddSignalR();
+builder.Services.AddScoped<IBackupService, BackupService>();
+
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())
@@ -70,19 +76,16 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
 
-// --- THÊM MỚI MIDDLEWARE ---
 app.UseAuthentication();
 app.UseAuthorization();
+app.MapHub<BackupHub>("/backupHub");
 
-// --- BẮT ĐẦU SEED DATA ---
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
     await DataSeeder.SeedRolesAndAdmin(services);
 }
-// --- KẾT THÚC SEED DATA ---
 
-// THÊM: Cấu hình
 app.MapControllerRoute(
     name: "AdminArea",
     pattern: "{area:exists}/{controller=Home}/{action=Index}/{id?}");

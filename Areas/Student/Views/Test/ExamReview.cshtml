@@ -1,0 +1,349 @@
+﻿@{
+    ViewData["Title"] = "Exam Review";
+    int studySetId = ViewBag.StudySetId;
+}
+
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm bg-white">
+                <div class="card-body p-4 d-flex justify-content-between align-items-center">
+                    <div>
+                        <h2 class="fw-bold mb-1">Exam Results</h2>
+                        <p class="text-muted mb-0">Review your answers below.</p>
+                    </div>
+                    <div class="text-end">
+                        <div class="display-4 fw-bold text-primary" id="score-display">0%</div>
+                        <div class="d-flex flex-column align-items-end gap-1">
+                            <span class="badge bg-light text-dark border" id="score-detail">0 / 0 Correct</span>
+                            <span class="badge bg-info text-dark border" id="time-detail">
+                                <i class="bi bi-clock me-1"></i> --:--
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-9">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Question <span id="current-q-num">1</span> Review</h5>
+                    <span class="badge bg-white text-primary" id="q-type-badge">Type</span>
+                </div>
+                <div class="card-body p-4" style="min-height: 400px;">
+                    <div id="review-content">
+                    </div>
+                </div>
+                <div class="card-footer d-flex justify-content-between bg-white">
+                    <button class="btn btn-outline-secondary" id="btn-prev" disabled>
+                        <i class="bi bi-arrow-left"></i> Previous
+                    </button>
+                    <button class="btn btn-primary" id="btn-next">
+                        Next <i class="bi bi-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm sticky-top" style="top: 20px;">
+                <div class="card-header bg-white">
+                    <h6 class="mb-0 fw-bold">Questions</h6>
+                </div>
+                <div class="card-body">
+                    <div id="nav-grid" class="d-grid gap-2" style="grid-template-columns: repeat(5, 1fr);">
+                    </div>
+
+                    <hr />
+                    <div class="small mb-3">
+                        <div class="d-flex align-items-center mb-1"><span class="legend-box correct me-2"></span> Correct</div>
+                        <div class="d-flex align-items-center mb-1"><span class="legend-box incorrect me-2"></span> Incorrect</div>
+                        <div class="d-flex align-items-center"><span class="legend-box partial me-2"></span> Partial (Matching)</div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <a href="@Url.Action("ExamSetup", "Test", new { studySetId = studySetId })" class="btn btn-outline-primary">
+                            <i class="bi bi-arrow-clockwise"></i> Retake Exam
+                        </a>
+                        <a href="@Url.Action("Index", "Home", new { area = "Student" })" class="btn btn-secondary">
+                            <i class="bi bi-house"></i> Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <style>
+        .nav-btn {
+            width: 100%;
+            height: 40px;
+            border: 1px solid #dee2e6;
+            background: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 500;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+            .nav-btn:hover {
+                transform: scale(1.05);
+            }
+
+            .nav-btn.active {
+                border-color: #0d6efd;
+                box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.25);
+                z-index: 2;
+            }
+
+            .nav-btn.res-correct {
+                background-color: #198754;
+                color: white;
+                border-color: #198754;
+            }
+
+            .nav-btn.res-incorrect {
+                background-color: #dc3545;
+                color: white;
+                border-color: #dc3545;
+            }
+
+            .nav-btn.res-partial {
+                background-color: #ffc107;
+                color: black;
+                border-color: #ffc107;
+            }
+
+        .legend-box {
+            width: 15px;
+            height: 15px;
+            border-radius: 3px;
+            display: inline-block;
+        }
+
+            .legend-box.correct {
+                background: #198754;
+            }
+
+            .legend-box.incorrect {
+                background: #dc3545;
+            }
+
+            .legend-box.partial {
+                background: #ffc107;
+            }
+
+        /* Review Content Styles */
+        .review-matching-table th, .review-matching-table td {
+            vertical-align: middle;
+        }
+
+        .user-ans-correct {
+            color: #198754;
+            font-weight: bold;
+        }
+
+        .user-ans-wrong {
+            color: #dc3545;
+            text-decoration: line-through;
+        }
+
+        .correct-ans-display {
+            color: #198754;
+            font-weight: bold;
+        }
+    </style>
+
+    <script>
+        $(document).ready(function() {
+            // Load Data
+            const resultData = JSON.parse(sessionStorage.getItem('examResults') || '{}');
+            const examData = JSON.parse(sessionStorage.getItem('examData') || '{}');
+
+            if (!resultData.success || !examData.questions) {
+                alert("No exam data found. Redirecting...");
+                window.location.href = '@Url.Action("Index", "Home", new { area = "Student" })';
+                return;
+            }
+
+            const questions = examData.questions;
+            const allResults = resultData.results || [];
+            const userAnswers = examData.answers || []; // List of answers sent to server
+
+            // Header Stats
+            const totalScore = resultData.correctCount;
+            const totalItems = resultData.totalCount;
+            const percentage = Math.round((totalScore / totalItems) * 100);
+
+            $('#score-display').text(percentage + "%");
+            $('#score-detail').text(`${totalScore} / ${totalItems} Correct`);
+            if(percentage < 50) $('#score-display').addClass('text-danger').removeClass('text-primary');
+            else if(percentage >= 80) $('#score-display').addClass('text-success').removeClass('text-primary');
+
+            // FIX: Hiển thị Time
+            const timeTaken = resultData.timeTaken || 0;
+            const minutes = Math.floor(timeTaken / 60);
+            const seconds = Math.floor(timeTaken % 60);
+            $('#time-detail').html(`<i class="bi bi-clock me-1"></i> Time: ${minutes}m ${seconds}s`);
+
+            let currentIndex = 0;
+
+            // 1. Calculate Status for Navigation
+            function getQuestionStatus(q) {
+                // Find all results belonging to this question
+                const qResults = allResults.filter(r => r.questionId === q.id);
+
+                if (q.questionType === "Matching") {
+                    const correctCount = qResults.filter(r => r.isCorrect).length;
+                    const totalPairs = qResults.length; // or q.matchingPairs.length
+
+                    if (correctCount === totalPairs) return 'correct';
+                    if (correctCount === 0) return 'incorrect';
+                    return 'partial';
+                } else {
+                    // Single result
+                    const res = qResults[0];
+                    return (res && res.isCorrect) ? 'correct' : 'incorrect';
+                }
+            }
+
+            // 2. Init Nav
+            const navGrid = $('#nav-grid');
+            questions.forEach((q, idx) => {
+                const status = getQuestionStatus(q);
+                const btn = $('<button>').addClass(`nav-btn res-${status}`).text(idx + 1)
+                    .click(() => loadReview(idx));
+                navGrid.append(btn);
+            });
+
+            // 3. Render Review Logic
+            function loadReview(index) {
+                currentIndex = index;
+                const q = questions[index];
+                const content = $('#review-content');
+                content.empty();
+
+                // Update header
+                $('#current-q-num').text(index + 1);
+                $('#q-type-badge').text(q.questionType);
+
+                // Highlight Nav
+                $('.nav-btn').removeClass('active');
+                $(`.nav-btn:eq(${index})`).addClass('active');
+
+                // Render Content based on Type
+                if (q.questionType === "Matching") renderMatchingReview(q, content);
+                else renderStandardReview(q, content);
+
+                // Update Buttons
+                $('#btn-prev').prop('disabled', index === 0);
+                $('#btn-next').prop('disabled', index === questions.length - 1);
+            }
+
+            function renderMatchingReview(q, content) {
+                content.append($('<h5 class="mb-3">Match terms with definitions:</h5>'));
+
+                const table = $(`
+                    <table class="table table-bordered review-matching-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Definition</th>
+                                <th>Your Answer</th>
+                                <th>Correct Match</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                `);
+
+                q.matchingPairs.forEach(pair => {
+                    const userAnsObj = userAnswers.find(a => a.questionId === q.id && a.extraId === pair.flashcardId);
+                    const userSelectedTerm = userAnsObj ? userAnsObj.selectedAnswer : "(No Answer)";
+
+                    const isCorrect = (userSelectedTerm === pair.term);
+
+                    const row = `
+                        <tr>
+                            <td>${pair.definition}</td>
+                            <td>
+                                ${isCorrect
+                                    ? `<span class="user-ans-correct"><i class="bi bi-check-circle"></i> ${userSelectedTerm}</span>`
+                                    : `<span class="user-ans-wrong"><i class="bi bi-x-circle"></i> ${userSelectedTerm}</span>`
+                                }
+                            </td>
+                            <td>
+                                ${!isCorrect ? `<span class="correct-ans-display">${pair.term}</span>` : '<span class="text-muted">-</span>'}
+                            </td>
+                        </tr>
+                    `;
+                    table.find('tbody').append(row);
+                });
+                content.append(table);
+            }
+
+            function renderStandardReview(q, content) {
+                const userAnsObj = userAnswers.find(a => a.questionId === q.id);
+                let userVal = "";
+                if(q.questionType === "Written") userVal = userAnsObj?.writtenAnswer || "";
+                else userVal = userAnsObj?.selectedAnswer || "";
+
+                const result = allResults.find(r => r.questionId === q.id);
+                const isCorrect = result?.isCorrect || false;
+                const correctVal = result?.correctAnswer || q.correctAnswer;
+
+                content.append($('<h5>').addClass('text-muted mb-2').text("Question:"));
+
+                if (q.questionType === "TrueFalse") {
+                     content.append(`
+                        <div class="card bg-light mb-4 p-3 border">
+                            <div class="row">
+                                <div class="col-6"><strong>Def:</strong> ${q.questionText}</div>
+                                <div class="col-6 border-start"><strong>Term:</strong> <h4 class="text-primary d-inline">${q.displayedTerm}</h4></div>
+                            </div>
+                        </div>
+                     `);
+                } else {
+                    content.append($('<h4>').addClass('mb-4').text(q.questionText));
+                }
+
+                const answerBox = $(`
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="p-3 border rounded ${isCorrect ? 'bg-success-subtle border-success' : 'bg-danger-subtle border-danger'}">
+                                <label class="small fw-bold text-uppercase mb-1">Your Answer</label>
+                                <div class="fs-5 ${isCorrect ? 'text-success' : 'text-danger'} fw-bold">
+                                    ${isCorrect ? '<i class="bi bi-check-circle me-1"></i>' : '<i class="bi bi-x-circle me-1"></i>'}
+                                    ${userVal || '(No Answer)'}
+                                </div>
+                            </div>
+                        </div>
+                        ${!isCorrect ? `
+                        <div class="col-md-6">
+                            <div class="p-3 border rounded bg-light border-success">
+                                <label class="small fw-bold text-uppercase mb-1 text-success">Correct Answer</label>
+                                <div class="fs-5 text-success fw-bold">
+                                    <i class="bi bi-check-lg me-1"></i> ${correctVal}
+                                </div>
+                            </div>
+                        </div>` : ''}
+                    </div>
+                `);
+
+                content.append(answerBox);
+            }
+
+            $('#btn-prev').click(() => loadReview(currentIndex - 1));
+            $('#btn-next').click(() => loadReview(currentIndex + 1));
+
+            loadReview(0);
+        });
+    </script>
+}

@@ -33,8 +33,9 @@
     font-size: 1.5rem;
     padding: 20px;
     border-radius: 1rem;
-    background-color: #fff;
-    border: 1px solid #ddd;
+    background-color: var(--white); /* Sửa: Dùng biến */
+    color: var(--text-primary); /* Thêm */
+    border: 1px solid var(--border-color); /* Sửa: Dùng biến */
 }
 
 .flashcard-front {
@@ -43,7 +44,8 @@
 
 .flashcard-back {
     transform: rotateY(180deg);
-    background-color: #f9f9f9;
+    background-color: var(--light-bg); /* Sửa: Dùng biến */
+    color: var(--text-primary); /* Thêm */
 }
 
 .learn-controls {
@@ -56,16 +58,17 @@
 /* --- Match Game Mode --- */
 .match-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
     gap: 10px;
-    max-width: 800px;
+    max-width: 900px;
     margin: 20px auto;
+    /* Grid columns will be set dynamically via inline style */
 }
 
+/* === SỬA LỖI TẠI ĐÂY === */
 .match-card {
-    background-color: #fff;
-    border: 1px solid #0d6efd;
-    color: #0d6efd;
+    background-color: var(--white); /* Sửa: Dùng biến */
+    border: 1px solid var(--primary); /* Sửa: Dùng biến */
+    color: var(--primary); /* Sửa: Dùng biến */
     border-radius: 8px;
     height: 100px;
     display: flex;
@@ -80,14 +83,16 @@
 }
 
     .match-card:hover {
-        background-color: #f0f6ff;
+        background-color: var(--primary-light); /* Sửa: Dùng biến */
+        color: var(--primary); /* Thêm */
     }
 
     .match-card.selected {
-        background-color: #0d6efd;
-        color: white;
+        background-color: var(--primary); /* Sửa: Dùng biến */
+        color: white; /* An toàn */
         transform: scale(1.05);
     }
+    /* === KẾT THÚC SỬA === */
 
     .match-card.matched {
         visibility: hidden;
@@ -96,8 +101,8 @@
 
     .match-card.error {
         animation: shake 0.5s;
-        background-color: #dc3545;
-        color: white;
+        background-color: var(--danger); /* Sửa: Dùng biến */
+        color: white; /* An toàn */
     }
 
 @keyframes shake {
@@ -113,3 +118,30 @@
         transform: translateX(5px);
     }
 }
+
+@keyframes popIn {
+    0% {
+        transform: scale(0.8);
+        opacity: 0;
+    }
+
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+.match-card {
+    animation: popIn 0.3s ease-out backwards;
+    /* Thêm style để card đẹp hơn */
+    font-weight: 600;
+    border-width: 2px;
+}
+
+    .match-card.matched {
+        /* Thay vì ẩn đi (visibility: hidden), hãy làm mờ và biến mất đẹp hơn */
+        visibility: visible;
+        opacity: 0;
+        transform: scale(0);
+        transition: all 0.5s ease;
+    }

@@ -6,27 +6,26 @@
 
 <h1>Edit User</h1>
 
-<form asp-action="Edit" method="post">
-    <input type="hidden" asp-for="Id" />
-    <!-- Fields same as Create, but populated -->
+<form id="edit-user-form">
+    <input type="hidden" asp-for="Id" id="edit-id" />
     <div class="form-group">
         <label asp-for="Email" class="control-label"></label>
-        <input asp-for="Email" class="form-control" />
+        <input asp-for="Email" id="edit-email" class="form-control" />
         <span asp-validation-for="Email" class="text-danger"></span>
     </div>
     <div class="form-group">
         <label asp-for="FullName" class="control-label"></label>
-        <input asp-for="FullName" class="form-control" />
+        <input asp-for="FullName" id="edit-fullname" class="form-control" />
         <span asp-validation-for="FullName" class="text-danger"></span>
     </div>
     <div class="form-group">
         <label asp-for="Password" class="control-label">New Password (optional)</label>
-        <input asp-for="Password" class="form-control" type="password" />
+        <input asp-for="Password" id="edit-password" class="form-control" type="password" />
         <span asp-validation-for="Password" class="text-danger"></span>
     </div>
     <div class="form-group">
         <label asp-for="Role" class="control-label"></label>
-        <select asp-for="Role" class="form-control">
+        <select asp-for="Role" id="edit-role" class="form-control">
             <option value="Teacher">Teacher</option>
             <option value="Student">Student</option>
         </select>
@@ -34,24 +33,64 @@
     </div>
     <div class="form-group" id="class-group" style="@(Model.Role == "Student" ? "display:block;" : "display:none;")">
         <label asp-for="ClassId" class="control-label"></label>
-        <select asp-for="ClassId" class="form-control" asp-items="@(new SelectList(ViewBag.Classes, "Id", "ClassName", Model.ClassId))">
+        <select asp-for="ClassId" id="edit-classid" class="form-control" asp-items="@(new SelectList(ViewBag.Classes, "Id", "ClassName", Model.ClassId))">
             <option value="">Select Class</option>
         </select>
         <span asp-validation-for="ClassId" class="text-danger"></span>
     </div>
     <button type="submit" class="btn btn-primary">Save</button>
+    <a asp-action="Index" class="btn btn-secondary">Cancel</a>
 </form>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script>
-        $('select[asp-for="Role"]').change(function () {
-            if ($(this).val() === 'Student') {
-                $('#class-group').show();
-            } else {
-                $('#class-group').hide();
-                $('select[asp-for="ClassId"]').val('');
-            }
+        $(document).ready(function() {
+            $('#edit-role').change(function () {
+                if ($(this).val() === 'Student') {
+                    $('#class-group').show();
+                } else {
+                    $('#class-group').hide();
+                    $('#edit-classid').val('');
+                }
+            });
+
+            $('#edit-user-form').on('submit', function(e) {
+                e.preventDefault();
+
+                var formData = {
+                    id: $('#edit-id').val(),
+                    email: $('#edit-email').val(),
+                    fullName: $('#edit-fullname').val(),
+                    password: $('#edit-password').val() || null,
+                    role: $('#edit-role').val(),
+                    classId: $('#edit-role').val() === 'Student' ? (parseInt($('#edit-classid').val()) || null) : null
+                };
+
+                fetch('@Url.Action("EditAjax", "Users")', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() || ''
+                    },
+                    body: JSON.stringify(formData)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showToast(data.message, 'success');
+                        setTimeout(() => {
+                            window.location.href = '@Url.Action("Index", "Users")';
+                        }, 1000);
+                    } else {
+                        showToast(data.message, 'error');
+                    }
+                })
+                .catch(error => {
+                    showToast('An error occurred while updating the user.', 'error');
+                    console.error('Error:', error);
+                });
+            });
         });
     </script>
 }

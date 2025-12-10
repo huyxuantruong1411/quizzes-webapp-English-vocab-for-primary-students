@@ -1,0 +1,232 @@
+/* Container Reset */
+.flashcard-grid-container {
+    background: transparent;
+    padding: 0;
+    box-shadow: none;
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+/* Jupyter-style Card */
+.flashcard-cell {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    border: 1px solid #e0e0e0;
+    margin-bottom: 0;
+    position: relative;
+    transition: all 0.2s ease;
+    border-left: 5px solid #e0e0e0; /* Default status bar */
+    padding: 1.5rem;
+}
+
+    /* Active/Hover State */
+    .flashcard-cell:focus-within,
+    .flashcard-cell:hover {
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        border-left-color: var(--bs-primary); /* Blue accent like Jupyter */
+    }
+
+    /* Error State */
+    .flashcard-cell.duplicate-error {
+        border-left-color: var(--bs-danger);
+        background-color: #fff8f8;
+        border-color: #f5c6cb;
+    }
+
+/* Cell Layout - Using CSS Grid instead of Bootstrap row */
+.cell-grid {
+    display: grid;
+    grid-template-columns: 40px 1fr 1fr 40px; /* Index | Term | Def | Toolbar */
+    gap: 20px;
+    align-items: start;
+}
+
+@media (max-width: 768px) {
+    .cell-grid {
+        grid-template-columns: 1fr; /* Stack on mobile */
+        grid-template-areas:
+            "header header"
+            "term term"
+            "def def"
+            "toolbar toolbar";
+    }
+
+    .cell-index {
+        grid-area: header;
+    }
+
+    .cell-term {
+        grid-area: term;
+    }
+
+    .cell-def {
+        grid-area: def;
+    }
+
+    .cell-toolbar {
+        grid-area: toolbar;
+        flex-direction: row !important;
+        justify-content: flex-end;
+    }
+}
+
+/* Input Fields */
+.cell-input-group {
+    position: relative;
+    width: 100%;
+}
+
+.cell-label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #888;
+    margin-bottom: 0.5rem;
+    letter-spacing: 0.5px;
+    border-bottom: 2px solid transparent; /* Placeholder to prevent jumping */
+}
+
+.cell-input {
+    width: 100%;
+    border: none;
+    border-bottom: 2px solid #ccc; /* Visible border */
+    padding: 8px 0;
+    font-size: 1rem;
+    background: transparent;
+    resize: none;
+    outline: none;
+    transition: border-color 0.3s;
+    font-family: inherit;
+    line-height: 1.5;
+    min-height: 38px;
+    color: #212529; /* Ensure text is visible */
+}
+
+    .cell-input:focus {
+        border-bottom-color: var(--bs-warning); /* Quizlet Yellow Highlight */
+    }
+
+/* Toolbar (Move/Delete) */
+.cell-toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    align-items: center;
+    padding-top: 10px;
+}
+
+.cell-btn {
+    border: none;
+    background: transparent;
+    color: #adb5bd;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 4px;
+    transition: all 0.2s;
+    line-height: 1;
+}
+
+    .cell-btn:hover {
+        color: var(--bs-primary);
+        background-color: #f0f0f0;
+    }
+
+    .cell-btn.delete:hover {
+        color: var(--bs-danger);
+        background-color: #ffe6e6;
+    }
+
+    .cell-btn:disabled {
+        opacity: 0.3;
+        cursor: default;
+    }
+
+/* Index Number */
+.cell-index {
+    font-weight: bold;
+    color: #adb5bd;
+    text-align: center;
+    padding-top: 15px;
+}
+
+/* Insert Spacer (The + button between cards) */
+.cell-spacer {
+    height: 20px;
+    position: relative;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 5px 0;
+}
+
+    .cell-spacer::before {
+        content: "";
+        position: absolute;
+        width: 100%;
+        height: 2px;
+        background: var(--bs-primary);
+        opacity: 0;
+        transition: opacity 0.2s;
+    }
+
+.cell-spacer-btn {
+    background: var(--bs-primary);
+    color: white;
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    opacity: 0;
+    transition: all 0.2s;
+    z-index: 2;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+.cell-spacer:hover::before,
+.cell-spacer:hover .cell-spacer-btn {
+    opacity: 1;
+}
+
+/* Autocomplete Dropdown */
+.autocomplete-suggestions {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 0 0 4px 4px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    z-index: 1000;
+    max-height: 200px;
+    overflow-y: auto;
+    display: none;
+}
+
+.autocomplete-item {
+    padding: 8px 12px;
+    cursor: pointer;
+    font-size: 0.95rem;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+    .autocomplete-item:hover {
+        background-color: #f8f9fa;
+        color: var(--bs-primary);
+    }
+
+/* Scrollbar Polish */
+textarea.cell-input {
+    overflow-y: hidden;
+}
+
+    textarea.cell-input:focus {
+        overflow-y: auto;
+    }

@@ -5,13 +5,16 @@
     ViewData["Title"] = "Learn Mode";
     var studentId = System.Security.Claims.ClaimTypes.NameIdentifier;
     var studentIdValue = User.FindFirstValue(studentId);
+
+    // Serialize data here
+    var cardsJson = Json.Serialize(Model.Select(c => new { id = c.Id, term = c.Term, definition = c.Definition }));
 }
 
 <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary btn-sm mb-2">
     <i class="bi bi-arrow-left"></i> Back to Sets
 </a>
 
-<h1><i class="bi bi-card-text me-2"></i> Learn Mode (UC-HS-03)</h1>
+<h1><i class="bi bi-card-text me-2"></i> Learn Mode</h1>
 <p>Click the card to flip. Mark if you knew the answer.</p>
 
 <div class="text-center mb-2">
@@ -20,12 +23,19 @@
 
 <div class="flashcard-container">
     <div id="flashcard" class="flashcard">
-        <div class="flashcard-face flashcard-front" id="card-front"></div>
-        <div class="flashcard-face flashcard-back" id="card-back"></div>
+        <div class="flashcard-face flashcard-front" id="card-front">
+            <span class="content-text"></span>
+            <button class="btn btn-sm btn-light position-absolute top-0 end-0 m-3 btn-speak" title="Listen">
+                <i class="bi bi-volume-up-fill fs-4 text-primary"></i>
+            </button>
+        </div>
+        <div class="flashcard-face flashcard-back" id="card-back">
+            <span class="content-text"></span>
+        </div>
     </div>
 </div>
 
-<div class="learn-controls">
+<div class="learn-controls mb-3">
     <button id="btn-unknown" class="btn btn-danger btn-lg w-50 me-2">
         <i class="bi bi-x-lg me-1"></i> I didn't know
     </button>
@@ -34,91 +44,120 @@
     </button>
 </div>
 
+<div class="text-center">
+    <button id="btn-reset" class="btn btn-outline-warning">
+        <i class="bi bi-arrow-clockwise me-1"></i> Reset Session
+    </button>
+</div>
+
+<div id="learn-data"
+     data-cards='@Html.Raw(cardsJson)'
+     data-student-id="@studentIdValue"
+     style="display:none;">
+</div>
+
 @section Scripts {
     <script>
         $(document).ready(function () {
-            const cards = @Html.Raw(Json.Serialize(Model.Select(c => new {
-                id = c.Id,
-                term = c.Term,
-                definition = c.Definition
-            })));
-            const studentId = "@studentIdValue";
+            // FIX: Read data from DOM attributes instead of mixing C#
+            const $dataContainer = $('#learn-data');
+            const initialCards = $dataContainer.data('cards'); // jQuery automatically parses JSON
+            const studentId = $dataContainer.data('student-id');
+
+            // Queue state
+            let sessionQueue = [...initialCards];
             let currentCardIndex = 0;
-            let queue = [...cards];
             let isFlipped = false;
 
-            const cardElement = $('#flashcard');
-            const cardFront = $('#card-front');
-            const cardBack = $('#card-back');
-            const counter = $('#counter');
-            const btnKnown = $('#btn-known');
-            const btnUnknown = $('#btn-unknown');
+            // UI Elements
+            const elements = {
+                card: $('#flashcard'),
+                front: $('#card-front'),
+                back: $('#card-back'),
+                counter: $('#counter'),
+                termText: $('#card-front .content-text'),
+                defText: $('#card-back .content-text'),
+                btnSpeak: $('.btn-speak')
+            };
+
+            function shuffleArray(array) {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+            }
+
+            // Initialize
+            shuffleArray(sessionQueue);
+            loadCard(0);
 
             function loadCard(index) {
-                if (index >= queue.length) {
-                    showToast("Session complete! Reviewing cards you missed...", "info");
-                    var wrongCards = queue.slice(cards.length);
-                    if (wrongCards.length > 0) {
-                        queue = [...wrongCards];
-                        currentCardIndex = 0;
-                        loadCard(currentCardIndex);
-                    } else {
-                        window.location.href = '@Url.Action("Index", "Home", new { area = "Student" })';
-                        return;
-                    }
+                if (sessionQueue.length === 0) {
+                    showCompletionModal();
+                    return;
                 }
 
-                const card = queue[index];
+                if (index >= sessionQueue.length) index = 0;
+                currentCardIndex = index;
+
+                const card = sessionQueue[currentCardIndex];
+
+                // Reset Flip
                 isFlipped = false;
-                cardElement.removeClass('is-flipped');
+                elements.card.removeClass('is-flipped');
 
-                cardFront.text(card.term);
-                cardBack.text(card.definition);
+                // Set Content
+                elements.termText.text(card.term);
+                elements.defText.text(card.definition);
+                elements.btnSpeak.data('text', card.term);
 
-                counter.text(`Card ${index + 1} of ${queue.length}`);
-
-                // SỬA: Xóa 2 dòng vô hiệu hóa nút
-                // btnKnown.prop('disabled', true);
-                // btnUnknown.prop('disabled', true);
+                elements.counter.text(`Queue: ${sessionQueue.length} cards left`);
             }
 
-            // Lật thẻ
-            cardElement.on('click', function () {
+            function showCompletionModal() {
+                alert("Congratulations! You have completed the learning session.");
+                window.location.href = '@Url.Action("Index", "Home", new { area = "Student" })';
+            }
+
+            // Flip Action
+            elements.card.on('click', function() {
                 isFlipped = !isFlipped;
-                cardElement.toggleClass('is-flipped');
-                
-                // SỬA: Xóa 2 dòng logic vô hiệu hóa
-                // btnKnown.prop('disabled', !isFlipped);
-                // btnUnknown.prop('disabled', !isFlipped);
+                $(this).toggleClass('is-flipped');
             });
 
-            // Ghi nhận câu trả lời
-            async function recordAnswer(isCorrect) {
-                const card = queue[currentCardIndex];
+            // Answer Logic
+            window.handleAnswer = async function(isCorrect) {
+                const card = sessionQueue[currentCardIndex];
 
-                // Gửi AJAX
-                await fetch('@Url.Action("RecordAnswer")', {
+                fetch('@Url.Action("RecordAnswer")', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/x-www-form-urlencoded'
-                    },
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                     body: `studentId=${studentId}&flashcardId=${card.id}&isCorrect=${isCorrect}`
-                });
+                }).catch(e => console.error(e));
 
-                if (!isCorrect) {
-                    // Quy tắc: Sai, đưa về cuối hàng đợi
-                    queue.push(card);
+                if (isCorrect) {
+                    sessionQueue.splice(currentCardIndex, 1);
+                } else {
+                    const missedCard = sessionQueue.splice(currentCardIndex, 1)[0];
+                    sessionQueue.push(missedCard);
                 }
 
-                currentCardIndex++;
                 loadCard(currentCardIndex);
-            }
+            };
 
-            btnKnown.on('click', () => recordAnswer(true));
-            btnUnknown.on('click', () => recordAnswer(false));
+            $('#btn-known').click(() => handleAnswer(true));
+            $('#btn-unknown').click(() => handleAnswer(false));
 
-            // Tải thẻ đầu tiên
-            loadCard(currentCardIndex);
+            // Speak feature
+            $(document).on('click', '.btn-speak', function(e) {
+                e.stopPropagation();
+                let text = $(this).data('text');
+                if ('speechSynthesis' in window) {
+                    let u = new SpeechSynthesisUtterance(text);
+                    u.lang = 'en-US';
+                    window.speechSynthesis.speak(u);
+                }
+            });
         });
     </script>
 }

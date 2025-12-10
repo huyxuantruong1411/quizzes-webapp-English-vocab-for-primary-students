@@ -1,4 +1,4 @@
-html {
+﻿html {
   font-size: 14px;
 }
 
@@ -28,4 +28,103 @@ body {
 
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
   text-align: start;
+}
+
+
+html, body {
+    height: 100%;
+    margin: 0;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+}
+
+.container-main { /* Class này sẽ bọc @RenderBody */
+    flex: 1 0 auto;
+}
+
+footer {
+    flex-shrink: 0;
+}
+
+/* SỬA LỖI: Pagination DataTable "Show 10 entries" bị vỡ */
+.dataTables_length label {
+    display: flex !important;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.dataTables_length select {
+    width: auto !important;
+    display: inline-block !important;
+    padding-right: 2rem !important; /* Tránh text đè lên mũi tên */
+}
+html, body {
+    height: 100%; /* Bắt buộc để footer bám đáy */
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 0; /* Reset margin cũ */
+    background-color: #f4f6f9;
+}
+
+main {
+    flex: 1 0 auto; /* Đẩy footer xuống */
+    width: 100%;
+}
+
+/* Footer Fix */
+footer.footer-custom, footer.border-top {
+    flex-shrink: 0;
+    width: 100%;
+    background-color: #343a40 !important; /* Dark footer */
+    color: white;
+}
+
+/* DataTables Fixes */
+.dataTables_wrapper .dataTables_length select {
+    padding-right: 30px !important; /* Tạo chỗ cho mũi tên */
+    background-position: right 0.5rem center !important;
+    min-width: 70px;
+}
+
+.dataTables_wrapper .dataTables_filter input {
+    border-radius: 20px;
+    padding: 5px 15px;
+    border: 1px solid #dee2e6;
+    margin-left: 10px;
+}
+
+/* Login Page Centering */
+.login-body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 80vh; /* Chiếm phần lớn chiều cao */
+}
+
+/* Flashcard Duplicates */
+.flashcard-grid-row.duplicate {
+    border: 2px solid #dc3545 !important;
+    background-color: #fff5f5 !important;
+}
+
+.flashcard-grid-row.duplicate .flashcard-grid-input {
+    color: #dc3545;
+    font-weight: 500;
+}
+
+.bi-spin {
+    animation: spin 2s linear infinite;
+}
+
+@keyframes spin {
+    100% {
+        transform: rotate(360deg);
+    }
 }

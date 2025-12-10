@@ -5,32 +5,40 @@
 <div class="container-fluid py-4">
     <div class="row mb-4">
         <div class="col-12">
-            <div class="welcome-card p-4 rounded-4 shadow-sm" style="background: linear-gradient(135deg, #007bff 0%, #0056b3 100%); color: white;">
-                <h2 class="mb-2"><i class="bi bi-speedometer2 me-2"></i> Welcome back, Teacher!</h2>
-                <p class="text-white-50 mb-0">Manage your classes and study sets.</p>
+            <div class="welcome-card p-4 rounded-4 shadow-sm" style="background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="text-white">
+                        <h2 class="mb-2 fw-bold"><i class="bi bi-speedometer2 me-2"></i> Welcome back, Teacher!</h2>
+                        <p class="mb-0 opacity-75">Manage your classes, study sets, and track student progress effectively.</p>
+                    </div>
+                    <div class="d-none d-md-block text-white opacity-25">
+                        <i class="bi bi-journal-richtext" style="font-size: 4rem;"></i>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 
     <div class="row g-4 mb-4">
         <div class="col-xl-4 col-md-6">
-            <div class="stat-card card border-0 shadow-sm h-100">
-                <div class="card-body p-4">
-                    <div class="d-flex justify-content-between align-items-start mb-3">
+            <div class="card bg-primary text-white border-0 shadow-lg overflow-hidden position-relative h-100">
+                <div class="card-body p-4 position-relative" style="z-index: 2;">
+                    <div class="d-flex justify-content-between align-items-center">
                         <div>
-                            <p class="text-muted mb-1 small text-uppercase">My Study Sets</p>
-                            <h2 class="mb-0 fw-bold">@ViewBag.StudySetCount</h2>
+                            <p class="text-white-50 mb-0 text-uppercase fw-bold ls-1">Total Students</p>
+                            <h1 class="display-4 fw-bold mb-0">@ViewBag.StudentCount</h1>
                         </div>
-                        <div class="stat-icon-wrapper bg-primary-subtle">
-                            <i class="bi bi-book-fill text-primary fs-3"></i>
+                        <div class="icon-lg opacity-25">
+                            <i class="bi bi-people-fill" style="font-size: 4rem;"></i>
                         </div>
                     </div>
+                    <div class="mt-4">
+                        <a asp-controller="Progress" asp-action="Index" class="text-white text-decoration-none d-flex align-items-center fw-bold stretched-link">
+                            View Progress Report <i class="bi bi-arrow-right ms-2"></i>
+                        </a>
+                    </div>
                 </div>
-                <div class="card-footer bg-transparent border-0 pt-0 pb-3 px-4">
-                    <a asp-controller="StudySets" asp-action="Index" class="btn btn-sm btn-outline-primary w-100">
-                        <i class="bi bi-eye me-1"></i> View Study Sets
-                    </a>
-                </div>
+                <div class="position-absolute bottom-0 end-0 mb-n5 me-n5 rounded-circle bg-white" style="width: 200px; height: 200px; opacity: 0.1; z-index: 1;"></div>
             </div>
         </div>
 
@@ -39,17 +47,18 @@
                 <div class="card-body p-4">
                     <div class="d-flex justify-content-between align-items-start mb-3">
                         <div>
-                            <p class="text-muted mb-1 small text-uppercase">My Classes</p>
-                            <h2 class="mb-0 fw-bold">@ViewBag.ClassCount</h2>
+                            <p class="text-muted mb-1 small text-uppercase fw-bold">My Classes</p>
+                            <h2 class="mb-0 fw-bold text-dark">@ViewBag.ClassCount</h2>
                         </div>
-                        <div class="stat-icon-wrapper bg-success-subtle">
-                            <i class="bi bi-building text-success fs-3"></i>
+                        <div class="stat-icon-wrapper bg-success-subtle text-success rounded-3 p-3">
+                            <i class="bi bi-building fs-3"></i>
                         </div>
                     </div>
+                    <p class="text-muted small mb-0">Active classes assigned to you</p>
                 </div>
                 <div class="card-footer bg-transparent border-0 pt-0 pb-3 px-4">
                     <a asp-controller="Progress" asp-action="Index" class="btn btn-sm btn-outline-success w-100">
-                        <i class="bi bi-eye me-1"></i> View Classes
+                        <i class="bi bi-eye me-1"></i> Manage Classes
                     </a>
                 </div>
             </div>
@@ -60,17 +69,18 @@
                 <div class="card-body p-4">
                     <div class="d-flex justify-content-between align-items-start mb-3">
                         <div>
-                            <p class="text-muted mb-1 small text-uppercase">My Students</p>
-                            <h2 class="mb-0 fw-bold">@ViewBag.StudentCount</h2>
+                            <p class="text-muted mb-1 small text-uppercase fw-bold">Study Sets</p>
+                            <h2 class="mb-0 fw-bold text-dark">@ViewBag.StudySetCount</h2>
                         </div>
-                        <div class="stat-icon-wrapper bg-info-subtle">
-                            <i class="bi bi-people-fill text-info fs-3"></i>
+                        <div class="stat-icon-wrapper bg-info-subtle text-info rounded-3 p-3">
+                            <i class="bi bi-collection fs-3"></i>
                         </div>
                     </div>
+                    <p class="text-muted small mb-0">Vocabulary sets created</p>
                 </div>
                 <div class="card-footer bg-transparent border-0 pt-0 pb-3 px-4">
-                    <a asp-controller="Progress" asp-action="Index" class="btn btn-sm btn-outline-info w-100">
-                        <i class="bi bi-eye me-1"></i> View Progress
+                    <a asp-controller="StudySets" asp-action="Index" class="btn btn-sm btn-outline-info w-100">
+                        <i class="bi bi-pencil-square me-1"></i> Manage Sets
                     </a>
                 </div>
             </div>
@@ -79,27 +89,12 @@
 </div>
 
 <style>
-    .welcome-card {
-        color: white;
-    }
-
     .stat-card {
-        border-radius: 1rem;
-        transition: all 0.3s ease;
-        overflow: hidden;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
 
         .stat-card:hover {
             transform: translateY(-5px);
-            box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.175) !important;
+            box-shadow: 0 .5rem 1rem rgba(0,0,0,.15) !important;
         }
-
-    .stat-icon-wrapper {
-        width: 60px;
-        height: 60px;
-        border-radius: 1rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
 </style>

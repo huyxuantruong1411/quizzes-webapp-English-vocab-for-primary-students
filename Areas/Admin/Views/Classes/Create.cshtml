@@ -6,20 +6,57 @@
 
 <h1>Create Class</h1>
 
-<form asp-action="Create" method="post">
+<form id="create-class-form">
     <div class="form-group">
         <label asp-for="ClassName" class="control-label"></label>
-        <input asp-for="ClassName" class="form-control" />
+        <input asp-for="ClassName" id="create-classname" class="form-control" />
         <span asp-validation-for="ClassName" class="text-danger"></span>
     </div>
     <div class="form-group">
         <label asp-for="Description" class="control-label"></label>
-        <textarea asp-for="Description" class="form-control"></textarea>
+        <textarea asp-for="Description" id="create-description" class="form-control"></textarea>
         <span asp-validation-for="Description" class="text-danger"></span>
     </div>
     <button type="submit" class="btn btn-primary">Create</button>
+    <a asp-action="Index" class="btn btn-secondary">Cancel</a>
 </form>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(document).ready(function() {
+            $('#create-class-form').on('submit', function(e) {
+                e.preventDefault();
+
+                var formData = {
+                    className: $('#create-classname').val(),
+                    description: $('#create-description').val()
+                };
+
+                fetch('@Url.Action("CreateAjax", "Classes")', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() || ''
+                    },
+                    body: JSON.stringify(formData)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showToast(data.message, 'success');
+                        setTimeout(() => {
+                            window.location.href = '@Url.Action("Index", "Classes")';
+                        }, 1000);
+                    } else {
+                        showToast(data.message, 'error');
+                    }
+                })
+                .catch(error => {
+                    showToast('An error occurred while creating the class.', 'error');
+                    console.error('Error:', error);
+                });
+            });
+        });
+    </script>
 }

@@ -15,7 +15,6 @@ namespace VocabCoursework.Areas.Student.Controllers
             _studentService = studentService;
         }
 
-        // UC-HS-02 & UC-HS-05: Hiển thị Study Sets và Tiến độ
         public async Task<IActionResult> Index()
         {
             var studentId = _studentService.GetCurrentStudentId();
@@ -32,6 +31,16 @@ namespace VocabCoursework.Areas.Student.Controllers
             var progress = await _studentService.GetMyProgressAsync(studentId);
 
             return View(progress);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetWeakTerms(int studySetId)
+        {
+            var studentId = _studentService.GetCurrentStudentId();
+            if (studentId == null) return Unauthorized();
+
+            var data = await _studentService.GetTopMissedTermsAsync(studentId, studySetId);
+            return Json(new { success = true, data = data });
         }
     }
 }

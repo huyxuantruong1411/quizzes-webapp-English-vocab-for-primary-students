@@ -1,0 +1,50 @@
+﻿@{
+    ViewData["Title"] = "Analytics";
+}
+
+<div class="container">
+    <h2 class="mb-4">Analytics: @ViewBag.StudySetTitle</h2>
+
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Top 10 Most Missed Terms</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="missedChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const rawData = @Html.Raw(Json.Serialize(ViewBag.MissedTerms));
+        const labels = rawData.map(x => x.term);
+        const data = rawData.map(x => x.missCount);
+
+        const ctx = document.getElementById('missedChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Number of Mistakes',
+                    data: data,
+                    backgroundColor: 'rgba(220, 53, 69, 0.6)',
+                    borderColor: 'rgba(220, 53, 69, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                scales: {
+                    x: { beginAtZero: true }
+                }
+            }
+        });
+    </script>
+}

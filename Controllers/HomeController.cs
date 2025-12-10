@@ -18,7 +18,7 @@
         public IActionResult Index()
         {
             // Kiểm tra xem user đã đăng nhập chưa và có vai trò gì
-            if (User.Identity.IsAuthenticated)
+            if (User.Identity?.IsAuthenticated == true)
             {
                 if (User.IsInRole("Admin"))
                 {

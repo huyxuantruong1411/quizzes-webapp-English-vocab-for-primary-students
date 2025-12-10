@@ -1,0 +1,192 @@
+﻿@{
+    ViewData["Title"] = "Exam Setup";
+    int studySetId = ViewBag.StudySetId;
+    int totalCards = ViewBag.TotalCards != null ? (int)ViewBag.TotalCards : 0;
+}
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="d-flex align-items-center mb-3">
+                <a asp-action="Index" asp-route-studySetId="@studySetId" class="btn btn-outline-secondary btn-sm me-3">
+                    <i class="bi bi-arrow-left"></i> Back
+                </a>
+                <h2 class="mb-0"><i class="bi bi-sliders me-2"></i>Configure Exam</h2>
+            </div>
+
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white p-3">
+                    <h5 class="mb-0 fw-bold">Exam Settings</h5>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-action="Exam" method="get" id="exam-setup-form">
+                        <input type="hidden" name="studySetId" value="@studySetId" />
+                        <input type="hidden" id="total-cards-count" value="@totalCards" />
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold h6 text-primary mb-3">
+                                <i class="bi bi-check2-circle me-2"></i>Question Types
+                            </label>
+                            <p class="text-muted small mb-2">Select the modes you want to include.</p>
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <input type="checkbox" class="btn-check exam-mode-checkbox" name="examModes" id="mode-multiple" value="MultipleChoice" checked>
+                                    <label class="card p-3 border hover-shadow cursor-pointer h-100" for="mode-multiple">
+                                        <div class="d-flex align-items-center">
+                                            <i class="bi bi-list-ul fs-3 text-primary me-3"></i>
+                                            <div><h6 class="mb-0 fw-bold">Multiple Choice</h6><small class="text-muted">Standard</small></div>
+                                            <i class="bi bi-check-circle-fill fs-4 text-success ms-auto check-icon"></i>
+                                        </div>
+                                    </label>
+                                </div>
+                                <div class="col-md-6">
+                                    <input type="checkbox" class="btn-check exam-mode-checkbox" name="examModes" id="mode-tf" value="TrueFalse">
+                                    <label class="card p-3 border hover-shadow cursor-pointer h-100" for="mode-tf">
+                                        <div class="d-flex align-items-center">
+                                            <i class="bi bi-check-circle-fill fs-3 text-success me-3"></i>
+                                            <div><h6 class="mb-0 fw-bold">True / False</h6><small class="text-muted">50/50</small></div>
+                                            <i class="bi bi-check-circle-fill fs-4 text-success ms-auto check-icon"></i>
+                                        </div>
+                                    </label>
+                                </div>
+                                <div class="col-md-6">
+                                    <input type="checkbox" class="btn-check exam-mode-checkbox" name="examModes" id="mode-matching" value="Matching">
+                                    <label class="card p-3 border hover-shadow cursor-pointer h-100" for="mode-matching">
+                                        <div class="d-flex align-items-center">
+                                            <i class="bi bi-puzzle-fill fs-3 text-info me-3"></i>
+                                            <div><h6 class="mb-0 fw-bold">Matching</h6><small class="text-muted">Drag & Drop</small></div>
+                                            <i class="bi bi-check-circle-fill fs-4 text-success ms-auto check-icon"></i>
+                                        </div>
+                                    </label>
+                                </div>
+                                <div class="col-md-6">
+                                    <input type="checkbox" class="btn-check exam-mode-checkbox" name="examModes" id="mode-written" value="Written">
+                                    <label class="card p-3 border hover-shadow cursor-pointer h-100" for="mode-written">
+                                        <div class="d-flex align-items-center">
+                                            <i class="bi bi-pencil-square fs-3 text-warning me-3"></i>
+                                            <div><h6 class="mb-0 fw-bold">Written</h6><small class="text-muted">Exact answer</small></div>
+                                            <i class="bi bi-check-circle-fill fs-4 text-success ms-auto check-icon"></i>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                            <div id="mode-error" class="text-danger mt-2 small fw-bold" style="display:none;">
+                                <i class="bi bi-exclamation-triangle"></i> Please select at least one question type.
+                            </div>
+                        </div>
+
+                        <hr class="text-muted opacity-25 my-4">
+
+                        <div class="mb-4">
+                            <label for="questionCount" class="form-label fw-bold h6 text-primary"><i class="bi bi-123 me-2"></i>Number of Questions</label>
+                            <div class="input-group input-group-lg has-validation">
+                                <input type="number" id="questionCount" name="questionCount" class="form-control" value="@Math.Min(20, totalCards)" min="1" required>
+                                <span class="input-group-text text-muted" id="max-display">/ -- max</span>
+                                <div class="invalid-feedback" id="count-error-msg">Value exceeds maximum.</div>
+                            </div>
+                            <div class="text-danger small mt-2 fw-bold" id="matching-block-msg" style="display:none;">
+                                <i class="bi bi-x-circle-fill me-1"></i> Matching mode requires at least 4 questions.
+                            </div>
+                            <div class="form-text text-muted mt-2"><i class="bi bi-info-circle"></i> Max questions = Total Cards (@totalCards) × Selected Modes.</div>
+                        </div>
+
+                        <div class="d-grid gap-2 mt-5">
+                            <button type="submit" class="btn btn-warning btn-lg fw-bold text-dark py-3 shadow-sm hover-scale" id="btn-start">
+                                <i class="bi bi-play-fill me-2 fs-5"></i>START EXAM NOW
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .hover-shadow:hover {
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+        transform: translateY(-2px);
+        transition: all 0.2s;
+    }
+
+    .check-icon {
+        display: none;
+    }
+
+    .btn-check:checked + label .check-icon {
+        display: block;
+    }
+
+    .btn-check:checked + label {
+        border-color: var(--bs-primary) !important;
+        background-color: var(--bs-primary-bg-subtle);
+    }
+
+    .form-control.is-invalid {
+        border-color: #dc3545;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23dc3545'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linejoin='round' d='M5.8 3.6h.4L6 6.5zM6 8.2a.6.6 0 110-1.2.6.6 0 010 1.2z'/%3e%3c/svg%3e");
+    }
+</style>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            const totalCards = parseInt($('#total-cards-count').val());
+            const $countInput = $('#questionCount');
+            const $maxDisplay = $('#max-display');
+            const $checkboxes = $('.exam-mode-checkbox');
+            const $btnStart = $('#btn-start');
+            const $countError = $('#count-error-msg');
+            const $modeError = $('#mode-error');
+            const $matchingBlockMsg = $('#matching-block-msg');
+
+            function updateValidation() {
+                const selectedModesCount = $checkboxes.filter(':checked').length;
+                const isMatchingChecked = $('#mode-matching').is(':checked');
+                // Nếu chỉ chọn Matching hoặc (Matching + khác) đều phải >= 4 nếu Matching dc active.
+                // Tuy nhiên, logic Service là: nếu < 4 mà có mode khác -> tự bỏ matching.
+                // Nếu CHỈ có Matching -> bắt buộc >= 4.
+                const isOnlyMatching = isMatchingChecked && selectedModesCount === 1;
+
+                const maxQuestions = totalCards * selectedModesCount;
+                $maxDisplay.text(`/ ${maxQuestions} max`);
+                $countInput.attr('max', maxQuestions);
+
+                let currentVal = parseInt($countInput.val()) || 0;
+                let isValid = true;
+
+                if (selectedModesCount === 0) {
+                    $modeError.show(); isValid = false;
+                } else { $modeError.hide(); }
+
+                if (currentVal > maxQuestions) {
+                    $countInput.addClass('is-invalid'); $countError.text(`Max allowed is ${maxQuestions}.`); $countError.show(); isValid = false;
+                } else if (currentVal < 1) {
+                    $countInput.addClass('is-invalid'); $countError.text(`Enter at least 1 question.`); $countError.show(); isValid = false;
+                } else {
+                    $countInput.removeClass('is-invalid'); $countError.hide();
+                }
+
+                // BLOCK if Only Matching and < 4
+                if (isOnlyMatching && currentVal < 4 && currentVal > 0) {
+                    $matchingBlockMsg.show();
+                    $countInput.addClass('is-invalid');
+                    isValid = false;
+                } else {
+                    $matchingBlockMsg.hide();
+                }
+
+                $btnStart.prop('disabled', !isValid);
+            }
+
+            $checkboxes.on('change', updateValidation);
+            $countInput.on('input', updateValidation);
+            updateValidation();
+
+            $('#exam-setup-form').on('submit', function(e) {
+                if ($btnStart.prop('disabled')) e.preventDefault();
+            });
+        });
+    </script>
+}

@@ -1,0 +1,5 @@
+Apple	A round fruit with red or green skin and a whitish inside.
+Elephant	A very large plant-eating mammal with a prehensile trunk.
+Computer	An electronic device for storing and processing data.
+Python	A high-level general-purpose programming language.
+Galaxy	A system of millions or billions of stars, together with gas and dust.

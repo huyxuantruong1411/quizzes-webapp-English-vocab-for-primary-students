@@ -3,134 +3,351 @@
 @{
     ViewData["Title"] = $"Manage: {ViewBag.StudySetTitle}";
     int studySetId = ViewBag.StudySetId;
+    var flashcardsData = Model.Select(f => new { id = f.Id, term = f.Term, definition = f.Definition });
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <div>
-        <a asp-controller="StudySets" asp-action="Index" class="btn btn-outline-secondary btn-sm mb-2">
-            <i class="bi bi-arrow-left"></i> Back to Study Sets
-        </a>
-        <h1><i class="bi bi-card-text me-2"></i> Manage Flashcards</h1>
-        <h4 class="text-muted">Set: @ViewBag.StudySetTitle</h4>
-    </div>
-    <button type="button" class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#createModal">
-        <i class="bi bi-plus-circle me-1"></i> Add New Flashcard
-    </button>
-</div>
-
-<table class="table table-hover align-middle">
-    <thead class="table-light">
-        <tr>
-            <th>Term</th>
-            <th>Definition</th>
-            <th style="width: 150px;">Actions</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var item in Model)
-        {
-            <tr>
-                <td>@item.Term</td>
-                <td>@item.Definition</td>
-                <td>
-                    <button type="button" class="btn btn-info btn-sm btn-edit"
-                            data-bs-toggle="modal" data-bs-target="#editModal"
-                            data-id="@item.Id">
-                        <i class="bi bi-pencil"></i>
-                    </button>
-                    <form asp-action="Delete" asp-route-id="@item.Id" method="post" style="display:inline;" onsubmit="return confirm('Delete this flashcard?');">
-                        <button type="submit" class="btn btn-danger btn-sm">
-                            <i class="bi bi-trash"></i>
-                        </button>
-                    </form>
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
-
-<div class="modal fade" id="createModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <form asp-action="Create" method="post">
-                <div class="modal-header">
-                    <h5 class="modal-title">Add New Flashcard</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <input type="hidden" name="StudySetId" value="@studySetId" />
-                    <div class="form-group mb-3">
-                        <label for="Term" class="control-label">Term</label>
-                        <input name="Term" class="form-control" required />
-                    </div>
-                    <div class="form-group mb-3">
-                        <label for="Definition" class="control-label">Definition</label>
-                        <textarea name="Definition" class="form-control" rows="3" required></textarea>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                    <button type="submit" class="btn btn-primary">Create</button>
-                </div>
-            </form>
+<div class="container py-4" style="max-width: 900px;">
+    <div class="sticky-header mb-4 pt-2">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <a asp-controller="StudySets" asp-action="Index" class="text-decoration-none text-secondary small fw-bold">
+                    <i class="bi bi-arrow-left"></i> BACK TO SETS
+                </a>
+                <h3 class="fw-bold text-primary mt-1">@ViewBag.StudySetTitle</h3>
+                <span class="badge bg-light text-dark border"><span id="flashcard-count">0</span> / 60 Cards (Min 5)</span>
+            </div>
+            <div class="d-flex gap-2">
+                <button class="btn btn-light border shadow-sm" data-bs-toggle="modal" data-bs-target="#importWizardModal">
+                    <i class="bi bi-upload me-1"></i> Import
+                </button>
+                <button class="btn btn-primary shadow-sm" id="btn-save-all">
+                    <i class="bi bi-check-lg me-1"></i> Save Changes
+                </button>
+            </div>
         </div>
     </div>
+
+    <div id="flashcard-manager"></div>
+
+    <div class="text-center mt-5 mb-5 pb-5">
+        <button class="btn btn-lg btn-outline-primary w-100 py-3 border-dashed" id="btn-add-bottom">
+            <i class="bi bi-plus-lg me-2"></i> Add Card
+        </button>
+    </div>
 </div>
 
-<div class="modal fade" id="editModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <form asp-action="Edit" method="post">
-                <div class="modal-header">
-                    <h5 class="modal-title">Edit Flashcard</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <input type="hidden" name="StudySetId" value="@studySetId" />
-                    <input type="hidden" id="edit-Id" name="Id" />
-                    <div class="form-group mb-3">
-                        <label for="Term" class="control-label">Term</label>
-                        <input id="edit-Term" name="Term" class="form-control" required />
+<div class="modal fade" id="importWizardModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fw-bold"><i class="bi bi-magic me-2"></i>Import Flashcards</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" id="btn-close-import"></button>
+            </div>
+            <div class="modal-body p-4">
+
+                <div id="step-upload">
+                    <div class="text-center py-5 border-2 border-dashed rounded-3 bg-light transition-all cursor-pointer" id="drop-zone" onclick="document.getElementById('fileInput').click()">
+                        <div id="upload-content">
+                            <i class="bi bi-cloud-arrow-up display-4 text-primary mb-3 d-block"></i>
+                            <h5 class="mt-3">Click or Drag file to upload</h5>
+                            <p class="text-muted small">Supported: <strong>.csv</strong> (Term,Definition) or <strong>.txt</strong> (Auto-detect)</p>
+                            <input type="file" id="fileInput" class="d-none" accept=".csv,.txt">
+                        </div>
+                        <div id="upload-loading" style="display:none;">
+                            <div class="spinner-border text-primary"></div>
+                            <p class="mt-2">Parsing file...</p>
+                        </div>
                     </div>
-                    <div class="form-group mb-3">
-                        <label for="Definition" class="control-label">Definition</label>
-                        <textarea id="edit-Definition" name="Definition" class="form-control" rows="3" required></textarea>
+                </div>
+
+                <div id="step-preview" style="display:none;">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h6 class="fw-bold text-dark mb-0">Preview & Validate</h6>
+                            <small class="text-muted" id="validate-status"><i class="bi bi-check-circle"></i> Validation active</small>
+                        </div>
+                        <span class="badge bg-danger align-self-center" id="import-error-count" style="display:none">0 Errors</span>
                     </div>
+
+                    <div class="table-responsive" style="max-height: 50vh;">
+                        <table class="table table-bordered table-hover align-middle" id="preview-table">
+                            <thead class="bg-light sticky-top">
+                                <tr>
+                                    <th style="width: 5%">#</th>
+                                    <th style="width: 40%">Term</th>
+                                    <th style="width: 40%">Definition</th>
+                                    <th style="width: 15%">Status</th>
+                                    <th style="width: 5%"></th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <div class="alert alert-warning mt-3 small mb-0" id="import-msg" style="display:none;"></div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                    <button type="submit" class="btn btn-primary">Save Changes</button>
-                </div>
-            </form>
+
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-secondary" id="btn-cancel-import">Cancel</button>
+                <button type="button" class="btn btn-success fw-bold px-4" id="btn-confirm-import" style="display:none;">
+                    <i class="bi bi-plus-lg me-2"></i> Add to Set
+                </button>
+            </div>
         </div>
     </div>
 </div>
 
 @section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="stylesheet" href="~/css/flashcard-grid.css" asp-append-version="true" />
+    <script src="~/js/flashcard-grid.js" asp-append-version="true"></script>
+
     <script>
         $(document).ready(function () {
-            // Logic cho Edit Modal
-            $('.btn-edit').on('click', function () {
-                var cardId = $(this).data('id');
+            // 1. Init Grid Manager
+            const data = @Html.Raw(Json.Serialize(flashcardsData));
+            const manager = new FlashcardGridManager('flashcard-manager', {
+                studySetId: @studySetId,
+                saveUrl: '@Url.Action("SaveBulk", "Flashcards")'
+            });
+            manager.loadFlashcards(data);
 
-                // Gọi AJAX đến Controller để lấy data
-                $.get('/Teacher/Flashcards/GetFlashcardJson/' + cardId, function (data) {
-                    // Điền data vào form
-                    $('#edit-Id').val(data.id);
-                    $('#edit-Term').val(data.term);
-                    $('#edit-Definition').val(data.definition);
+            $('#btn-save-all').click(() => manager.saveAll());
+            $('#btn-add-bottom').click(() => {
+                manager.addCard(manager.flashcards.length);
+                $('html, body').animate({ scrollTop: $(document).height() }, 'smooth');
+            });
+
+            // 2. Import Wizard Logic
+            let importedData = [];
+            let validateTimer = null;
+            const dropZone = $('#drop-zone');
+            const fileInput = $('#fileInput');
+
+            // Drag & Drop UI
+            dropZone.on('dragenter dragover', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropZone.addClass('bg-primary-subtle border-primary');
+            });
+
+            dropZone.on('dragleave drop', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropZone.removeClass('bg-primary-subtle border-primary');
+            });
+
+            dropZone.on('drop', (e) => {
+                const files = e.originalEvent.dataTransfer.files;
+                if(files.length > 0) handleFile(files[0]);
+            });
+
+            fileInput.on('change', function() {
+                if(this.files.length) handleFile(this.files[0]);
+            });
+
+            function handleFile(file) {
+                if(!file) return;
+
+                const fileName = file.name.toLowerCase();
+                if (!fileName.endsWith('.csv') && !fileName.endsWith('.txt')) {
+                    Swal.fire('Format Error', 'Only .csv and .txt files are allowed.', 'error');
+                    return;
+                }
+
+                var formData = new FormData();
+                formData.append('file', file);
+                formData.append('studySetId', @studySetId);
+
+                $('#upload-content').hide();
+                $('#upload-loading').show();
+
+                fetch('@Url.Action("UploadForPreview", "Flashcards")', {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(res => res.json())
+                .then(res => {
+                    $('#upload-content').show();
+                    $('#upload-loading').hide();
+
+                    if(res.success) {
+                        importedData = res.data;
+                        renderPreviewTable();
+
+                        $('#step-upload').hide();
+                        $('#step-preview').fadeIn();
+                        $('#btn-confirm-import').show();
+                    } else {
+                        Swal.fire('Error', res.message, 'error');
+                        resetImportUI();
+                    }
+                })
+                .catch(err => {
+                    $('#upload-content').show();
+                    $('#upload-loading').hide();
+                    Swal.fire('Error', 'Upload failed.', 'error');
+                    resetImportUI();
+                });
+            }
+
+            function renderPreviewTable() {
+                const tbody = $('#preview-table tbody');
+                tbody.empty();
+                let errorCount = 0;
+
+                if (!importedData || importedData.length === 0) {
+                     tbody.html('<tr><td colspan="5" class="text-center text-muted">No data to preview.</td></tr>');
+                     return;
+                }
+
+                importedData.forEach((row, index) => {
+                    const isUiDup = manager.flashcards.some(c => c.term.toLowerCase() === row.term.toLowerCase());
+                    if(isUiDup && !row.errorMessage.includes("Duplicate with current")) {
+                        row.isValid = false;
+                        row.errorMessage = row.errorMessage ? row.errorMessage + " Duplicate with current unsaved cards." : "Duplicate with current unsaved cards.";
+                    }
+
+                    const trClass = row.isValid ? '' : 'table-danger';
+                    const statusIcon = row.isValid
+                        ? '<i class="bi bi-check-circle text-success" title="Valid"></i>'
+                        : `<i class="bi bi-exclamation-circle text-danger" title="${row.errorMessage}"></i>`;
+
+                    const tr = `
+                        <tr class="${trClass}" data-index="${index}">
+                            <td class="text-center text-muted small">${index + 1}</td>
+                            <td class="p-0">
+                                <input type="text" class="form-control border-0 bg-transparent shadow-none"
+                                       value="${row.term}"
+                                       oninput="handlePreviewInput(${index}, 'term', this.value)">
+                            </td>
+                            <td class="p-0">
+                                <input type="text" class="form-control border-0 bg-transparent shadow-none"
+                                       value="${row.definition}"
+                                       oninput="handlePreviewInput(${index}, 'definition', this.value)">
+                            </td>
+                            <td class="small text-muted">${statusIcon} <span class="d-none d-md-inline">${row.errorMessage || 'OK'}</span></td>
+                            <td class="text-center"><button class="btn btn-sm text-danger" onclick="removeImportRow(${index})"><i class="bi bi-x-lg"></i></button></td>
+                        </tr>
+                    `;
+                    tbody.append(tr);
+                    if(!row.isValid) errorCount++;
+                });
+
+                $('#import-error-count').text(`${errorCount} Errors`).toggle(errorCount > 0);
+                $('#btn-confirm-import').prop('disabled', errorCount > 0);
+
+                if(errorCount > 0) $('#import-msg').show().text('Please fix errors before importing.');
+                else $('#import-msg').hide();
+            }
+
+            window.handlePreviewInput = function(index, field, value) {
+                importedData[index][field] = value;
+                $('#validate-status').html('<div class="spinner-border spinner-border-sm text-primary"></div> Checking...');
+                if(validateTimer) clearTimeout(validateTimer);
+                validateTimer = setTimeout(() => { performServerValidation(); }, 500);
+            };
+
+            function performServerValidation() {
+                fetch('@Url.Action("ValidatePreview", "Flashcards")', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ studySetId: @studySetId, flashcards: importedData })
+                })
+                .then(res => res.json())
+                .then(res => {
+                    if(res.success) {
+                        importedData = res.data;
+                        renderPreviewTable();
+                        $('#validate-status').html('<i class="bi bi-check-all text-success"></i> Up to date');
+                    }
+                });
+            }
+
+            window.removeImportRow = function(index) {
+                importedData.splice(index, 1);
+                renderPreviewTable();
+            };
+
+            // CONFIRM IMPORT
+            $('#btn-confirm-import').click(function() {
+                if (importedData.length === 0) return;
+
+                Swal.fire({
+                    title: 'Confirm Import?',
+                    text: `Add ${importedData.length} cards to your set?`,
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonText: 'Yes, Add Cards',
+                    cancelButtonText: 'Cancel'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        // FIX: Lưu lại số lượng trước khi reset
+                        const count = importedData.length;
+
+                        manager.appendImportedCards(importedData);
+                        resetImportUI();
+                        $('#importWizardModal').modal('hide');
+
+                        // FIX: Sử dụng biến count đã lưu
+                        Swal.fire('Added!', `${count} cards added to list. Click "Save Changes" to persist.`, 'success');
+                    }
                 });
             });
 
-            // Hiển thị Toast
-            @if (TempData["Success"] != null)
-            {
-                    <text>showToast('@TempData["Success"]', 'success');</text>
-            }
-            @if (TempData["Error"] != null)
-            {
-                    <text>showToast('@TempData["Error"]', 'danger');</text>
+            // CANCEL / CLOSE
+            $('#btn-cancel-import, #btn-close-import').click(function() {
+                if ($('#step-preview').is(':visible') && importedData.length > 0) {
+                     Swal.fire({
+                        title: 'Discard Changes?',
+                        text: "You have imported data. Are you sure you want to discard it?",
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonText: 'Yes, Discard',
+                        confirmButtonColor: '#d33',
+                        cancelButtonText: 'No, Keep Editing'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            resetImportUI();
+                            $('#importWizardModal').modal('hide');
+                        }
+                    });
+                } else {
+                    resetImportUI();
+                    $('#importWizardModal').modal('hide');
+                }
+            });
+
+            function resetImportUI() {
+                importedData = [];
+                $('#fileInput').val('');
+
+                $('#step-preview').hide();
+                $('#step-upload').show();
+                $('#btn-confirm-import').hide();
+
+                $('#preview-table tbody').empty();
+                $('#import-error-count').hide();
+                $('#import-msg').hide();
+
+                $('#drop-zone').removeClass('bg-primary-subtle border-primary');
             }
         });
     </script>
+
+    <style>
+        .border-dashed {
+            border-style: dashed !important;
+            border-width: 2px !important;
+        }
+
+        .hover-bg-light:hover {
+            background-color: #f8f9fa;
+        }
+
+        #preview-table input:focus {
+            box-shadow: inset 0 0 0 2px var(--bs-primary) !important;
+            background: white !important;
+        }
+    </style>
 }

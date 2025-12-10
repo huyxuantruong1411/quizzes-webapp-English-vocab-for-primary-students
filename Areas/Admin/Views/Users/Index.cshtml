@@ -1,81 +1,660 @@
-﻿@model IEnumerable<UserListViewModel>
+﻿@model IEnumerable<VocabCoursework.Models.ViewModels.UserListViewModel>
 
 @{
     ViewData["Title"] = "Manage Users";
+    // Serialize danh sách lớp sang JSON để JS sử dụng
+    var classNamesJson = Json.Serialize(ViewBag.ClassNames);
 }
 
-<h1>Manage Users</h1>
+<div class="container-fluid py-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <h1 class="h3 mb-0 text-gray-800"><i class="bi bi-people-fill me-2"></i>User Management</h1>
+            <p class="text-muted mb-0">View, search, and manage all system users.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-success bg-white shadow-sm" data-bs-toggle="modal" data-bs-target="#importModal">
+                <i class="bi bi-file-earmark-spreadsheet me-2"></i>Import CSV
+            </button>
+            <a asp-action="Create" class="btn btn-primary shadow-sm">
+                <i class="bi bi-person-plus-fill me-2"></i>Add User
+            </a>
+        </div>
+    </div>
 
-<a asp-action="Create" class="btn btn-primary mb-3">Create New User</a>
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm border-start border-4 border-primary">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-grow-1">
+                            <small class="text-muted text-uppercase fw-bold">Total Users</small>
+                            <h2 class="mb-0 fw-bold">@Model.Count()</h2>
+                        </div>
+                        <i class="bi bi-people text-primary fs-1 opacity-25"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm border-start border-4 border-success">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-grow-1">
+                            <small class="text-muted text-uppercase fw-bold">Teachers</small>
+                            <h2 class="mb-0 fw-bold">@Model.Count(u => u.Role == "Teacher")</h2>
+                        </div>
+                        <i class="bi bi-person-video3 text-success fs-1 opacity-25"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm border-start border-4 border-info">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-grow-1">
+                            <small class="text-muted text-uppercase fw-bold">Students</small>
+                            <h2 class="mb-0 fw-bold">@Model.Count(u => u.Role == "Student")</h2>
+                        </div>
+                        <i class="bi bi-mortarboard text-info fs-1 opacity-25"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
-<div class="row mb-3">
-    <div class="col-md-3">
-        <label for="roleFilter" class="form-label">Filter by Role</label>
-        <select id="roleFilter" class="form-select">
-            <option value="">All Roles</option>
-            <option value="Teacher">Teacher</option>
-            <option value="Student">Student</option>
-        </select>
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header bg-white py-3 border-bottom d-flex align-items-center justify-content-between">
+            <h5 class="mb-0 text-primary fw-bold">User Directory</h5>
+            <div class="d-flex align-items-center gap-2">
+                <label for="roleFilter" class="form-label mb-0 fw-bold small text-muted">Filter:</label>
+                <select id="roleFilter" class="form-select form-select-sm shadow-none" style="width: 150px;">
+                    <option value="">All Roles</option>
+                    <option value="Teacher">Teacher</option>
+                    <option value="Student">Student</option>
+                    <option value="Admin">Admin</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 data-table w-100">
+                    <thead class="bg-light text-secondary small text-uppercase">
+                        <tr>
+                            <th class="px-4 py-3">User</th>
+                            <th class="py-3">Role</th>
+                            <th class="py-3">Class Info</th>
+                            <th class="text-end px-4 py-3">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="px-4">
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar-circle me-3 bg-gradient-@item.Role.ToLower()">
+                                            @item.FullName.Substring(0, 1).ToUpper()
+                                        </div>
+                                        <div>
+                                            <div class="fw-bold text-dark">@item.FullName</div>
+                                            <div class="small text-muted">@item.Email</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    @if (item.Role == "Admin")
+                                    {
+                                        <span class="badge bg-dark rounded-pill px-3">Admin</span>
+                                    }
+                                    else if (item.Role == "Teacher")
+                                    {
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3">Teacher</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-3">Student</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(item.ClassName))
+                                    {
+                                        <span class="d-inline-flex align-items-center text-secondary bg-light px-2 py-1 rounded border">
+                                            <i class="bi bi-building me-2 small"></i> @item.ClassName
+                                        </span>
+                                    }
+                                    else if (item.Role == "Admin")
+                                    {
+                                        <span class="text-muted small fst-italic">System Access</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small opacity-50">Unassigned</span>
+                                    }
+                                </td>
+                                <td class="text-end px-4">
+                                    <div class="btn-group">
+                                        <a href="#" class="btn btn-sm btn-light border" onclick="viewDetails('@item.Id')" title="View Details">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-light border" title="Edit">
+                                            <i class="bi bi-pencil text-primary"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-sm btn-light border" onclick="resetPassword('@item.Id', '@item.FullName')" title="Reset Password">
+                                            <i class="bi bi-key text-warning"></i>
+                                        </button>
+                                        @if (item.Role != "Admin")
+                                        {
+                                            <button type="button" class="btn btn-sm btn-light border" onclick="deleteUser('@item.Id', '@item.FullName')" title="Delete">
+                                                <i class="bi bi-trash text-danger"></i>
+                                            </button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
 </div>
-<table class="table table-striped data-table">
-    <thead>
-        <tr>
-            <th>Full Name</th>
-            <th>Email</th>
-            <th>Role</th>
-            <th>Class</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var item in Model)
-        {
-            <tr>
-                <td>@item.FullName</td>
-                <td>@item.Email</td>
-                <td>@item.Role</td>
-                <td>@item.ClassName</td>
-                <td>
-                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-info btn-sm">Edit</a>
-                    <form asp-action="Delete" asp-route-id="@item.Id" method="post" style="display:inline;">
-                        <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Are you sure you want to delete this user?');">Delete</button>
-                    </form>
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+
+<div class="modal fade" id="userDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 overflow-hidden">
+            <div class="modal-header border-bottom-0 pb-0 position-absolute w-100" style="z-index:10; background:transparent;">
+                <button type="button" class="btn-close m-3" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0" id="userDetailsContent">
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="importModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Import Users Wizard</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" id="btn-close-modal-x"></button>
+            </div>
+
+            <div class="modal-body p-4">
+                <div id="step-upload">
+                    <div class="text-center py-5 border-2 border-dashed rounded-3 bg-light transition-all" id="drop-zone">
+                        <i class="bi bi-cloud-upload display-4 text-secondary mb-3 d-block"></i>
+                        <h5 class="mt-3">Drag & Drop CSV file here or click to select</h5>
+                        <p class="text-muted small">Format: <code>FullName, Email, Password, Role (Student/Teacher), ClassName</code></p>
+                        <input type="file" id="csvFile" class="d-none" accept=".csv">
+                        <button class="btn btn-outline-success mt-2" onclick="document.getElementById('csvFile').click()">Browse File</button>
+                    </div>
+                </div>
+
+                <div id="step-preview" style="display:none;">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h6 class="fw-bold text-primary mb-0">Preview & Validate Data</h6>
+                            <small class="text-muted">Review data before saving to database.</small>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <span class="badge bg-danger align-self-center" id="error-counter" style="display:none">0 Errors</span>
+                            <button class="btn btn-sm btn-warning text-dark fw-bold" id="btn-check-db">
+                                <i class="bi bi-database-check me-1"></i> Check Conflicts
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" id="btn-remove-errors" title="Remove rows with errors">
+                                <i class="bi bi-trash"></i> Remove Invalid Rows
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive" style="max-height: 50vh;">
+                        <table class="table table-bordered table-hover align-middle" id="preview-table">
+                            <thead class="bg-light sticky-top">
+                                <tr>
+                                    <th style="width: 5%">#</th>
+                                    <th style="width: 20%">Full Name <span class="text-danger">*</span></th>
+                                    <th style="width: 25%">Email <span class="text-danger">*</span></th>
+                                    <th style="width: 15%">Password</th>
+                                    <th style="width: 15%">Role <span class="text-danger">*</span></th>
+                                    <th style="width: 15%">Class Name</th>
+                                    <th style="width: 5%">Act</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <div class="alert alert-warning mt-3 small" id="validation-msg" style="display:none;">
+                        <i class="bi bi-exclamation-triangle"></i> Please fix highlighted errors before saving.
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-secondary" id="btn-cancel-import">Cancel</button>
+                <button type="button" class="btn btn-primary" id="btn-process-upload" style="display:none;">Next (Preview)</button>
+                <button type="button" class="btn btn-success" id="btn-save-import" style="display:none;">
+                    <i class="bi bi-save me-1"></i> Save to Database
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 
 @section Scripts {
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.11.5/css/dataTables.bootstrap5.min.css" />
     <script src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.11.5/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        .avatar-circle {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            font-size: 1.2rem;
+        }
+
+        .bg-gradient-admin {
+            background: linear-gradient(135deg, #212529 0%, #343a40 100%);
+        }
+
+        .bg-gradient-teacher {
+            background: linear-gradient(135deg, #198754 0%, #20c997 100%);
+        }
+
+        .bg-gradient-student {
+            background: linear-gradient(135deg, #0dcaf0 0%, #0d6efd 100%);
+        }
+
+        .dataTables_wrapper .dataTables_filter input {
+            border-radius: 20px;
+            padding: 5px 15px;
+            border: 1px solid #dee2e6;
+        }
+
+        .dataTables_wrapper .dataTables_length select {
+            border-radius: 5px;
+            padding: 5px;
+        }
+
+        table.dataTable td {
+            vertical-align: middle;
+        }
+
+        .border-dashed {
+            border-style: dashed !important;
+        }
+
+        .transition-all {
+            transition: all 0.3s ease;
+        }
+
+        .drag-over {
+            background-color: #e9ecef !important;
+            border-color: var(--bs-primary) !important;
+            transform: scale(1.02);
+        }
+    </style>
 
     <script>
         $(document).ready(function () {
-            // Khởi tạo DataTable
+            // --- DATA TABLE INIT ---
             var table = $('.data-table').DataTable({
-                paging: true,
-                searching: true,
-                ordering: true
+                dom: '<"d-flex justify-content-between align-items-center mb-3"lf>t<"d-flex justify-content-between align-items-center mt-3"ip>',
+                language: { search: "", searchPlaceholder: "Search users..." },
+                pageLength: 10,
+                columnDefs: [{ orderable: false, targets: 3 }]
             });
 
-            // Gắn sự kiện 'change' cho dropdown filter
-            $('#roleFilter').on('change', function () {
-                var selectedRole = $(this).val();
-                table.column(2).search(selectedRole).draw();
+            $('#roleFilter').on('change', function () { table.column(1).search(this.value).draw(); });
+
+            // --- IMPORT LOGIC ---
+            let importedData = [];
+            const dropZone = $('#drop-zone');
+            const fileInput = $('#csvFile');
+
+            // Lấy danh sách lớp hợp lệ từ Server
+            const validClassNames = @Html.Raw(classNamesJson);
+
+            // 1. Drag & Drop Handlers (Validate .csv immediately)
+            dropZone.on('dragenter dragover', function(e) {
+                e.preventDefault(); e.stopPropagation();
+                $(this).addClass('drag-over');
             });
 
-            // --- SỬA LỖI RZ1026: DI CHUYỂN TOAST VÀO ĐÂY ---
-            @if (TempData["Success"] != null)
-            {
-                    // Dùng <text> để Razor render JS đúng cách
-                    <text>showToast('@TempData["Success"]', 'success');</text>
+            dropZone.on('dragleave drop', function(e) {
+                e.preventDefault(); e.stopPropagation();
+                $(this).removeClass('drag-over');
+            });
+
+            dropZone.on('drop', function(e) {
+                const files = e.originalEvent.dataTransfer.files;
+                if(files.length > 0) {
+                    validateAndUpload(files[0]);
+                }
+            });
+
+            fileInput.on('change', function() {
+                if(this.files.length > 0) {
+                    validateAndUpload(this.files[0]);
+                }
+            });
+
+            // Validate File Type First
+            function validateAndUpload(file) {
+                if (!file.name.toLowerCase().endsWith('.csv')) {
+                    showToast("Invalid format. Only .csv files are allowed.", "error");
+                    fileInput.val('');
+                    return;
+                }
+                uploadFile(file);
             }
-            @if (TempData["Error"] != null)
-            {
-                    <text>showToast('@TempData["Error"]', 'danger');</text>
+
+            function uploadFile(file) {
+                var formData = new FormData();
+                formData.append('file', file);
+
+                $('#drop-zone').html('<div class="spinner-border text-primary" role="status"></div><h5 class="mt-3">Checking Schema & Data...</h5>');
+
+                fetch('/Admin/Users/UploadCsvForPreview', {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(res => res.json())
+                .then(res => {
+                    if(res.success) {
+                        importedData = res.data;
+                        renderPreviewTable();
+
+                        $('#step-upload').hide();
+                        $('#step-preview').fadeIn();
+                        $('#btn-save-import').show();
+                        showToast("File valid. Please review data.", "success");
+                    } else {
+                        showToast(res.message, "error");
+                        resetImportModal();
+                    }
+                })
+                .catch(err => {
+                    showToast("Error uploading file.", "error");
+                    resetImportModal();
+                });
             }
-            // --- KẾT THÚC SỬA ---
+
+            // Reset Logic
+            function resetImportModal() {
+                importedData = [];
+                fileInput.val('');
+                $('#preview-table tbody').empty();
+                $('#step-preview').hide();
+                $('#step-upload').show();
+
+                $('#drop-zone').html(`
+                    <i class="bi bi-cloud-upload display-4 text-secondary mb-3 d-block"></i>
+                    <h5 class="mt-3">Drag & Drop CSV file here or click to select</h5>
+                    <p class="text-muted small">Format: <code>FullName, Email, Password, Role (Student/Teacher), ClassName</code></p>
+                    <input type="file" id="csvFile" class="d-none" accept=".csv">
+                    <button class="btn btn-outline-success mt-2" onclick="document.getElementById('csvFile').click()">Browse File</button>
+                `);
+
+                $('#btn-save-import').hide().prop('disabled', false).html('<i class="bi bi-save me-1"></i> Save to Database');
+                $('#error-counter').hide();
+                $('#validation-msg').hide().removeClass('alert-danger').addClass('alert-warning');
+            }
+
+            $('#btn-cancel-import').click(function() {
+                if(importedData.length > 0) {
+                    Swal.fire({
+                        title: 'Cancel Import?',
+                        text: "You have unsaved data preview. Cancelling will discard the uploaded file.",
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonText: 'Yes, Cancel'
+                    }).then((result) => {
+                        if (result.isConfirmed) { resetImportModal(); $('#importModal').modal('hide'); }
+                    });
+                } else { resetImportModal(); $('#importModal').modal('hide'); }
+            });
+
+            $('#btn-close-modal-x').click(function() { $('#btn-cancel-import').click(); });
+
+            // Check Conflicts
+            $('#btn-check-db').click(function() {
+                const btn = $(this);
+                btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span> Checking...');
+
+                fetch('/Admin/Users/ValidateImport', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(importedData)
+                })
+                .then(res => res.json())
+                .then(res => {
+                    btn.prop('disabled', false).html('<i class="bi bi-database-check me-1"></i> Check Conflicts');
+                    if(res.success) {
+                        importedData = res.data;
+                        renderPreviewTable();
+                        if(res.hasErrors) showToast(res.message, "warning");
+                        else showToast(res.message, "success");
+                    } else {
+                        showToast(res.message, "error");
+                    }
+                });
+            });
+
+            // Save Logic
+            $('#btn-save-import').click(function() {
+                const hasErrors = importedData.some(x => !x.isValid);
+                if(hasErrors) {
+                    Swal.fire('Errors Found', 'Please fix red rows before saving.', 'error');
+                    return;
+                }
+
+                Swal.fire({
+                    title: 'Confirm Import?',
+                    text: `Importing ${importedData.length} users...`,
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonText: 'Yes, Save'
+                }).then((result) => {
+                    if (result.isConfirmed) performSave();
+                });
+            });
+
+            function performSave() {
+                const btn = $('#btn-save-import');
+                btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span> Saving...');
+
+                fetch('/Admin/Users/SaveImportedUsers', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(importedData)
+                })
+                .then(res => res.json())
+                .then(res => {
+                    if(res.success) {
+                        Swal.fire('Success!', res.message, 'success').then(() => location.reload());
+                    } else {
+                        // Display error list
+                        let errorHtml = "<ul class='text-start'>";
+                        res.errors.forEach(err => errorHtml += `<li>${err}</li>`);
+                        errorHtml += "</ul>";
+                        Swal.fire({ title: 'Import Failed', html: errorHtml, icon: 'error' });
+                        btn.prop('disabled', false).html('<i class="bi bi-save me-1"></i> Save to Database');
+                    }
+                });
+            }
+
+            // --- KEY UPDATE: RENDER TABLE WITH DROPDOWN ---
+            function renderPreviewTable() {
+                const tbody = $('#preview-table tbody');
+                tbody.empty();
+                let errorCount = 0;
+
+                const emailRegex = new RegExp("^[a-zA-Z0-9._%+-]+@@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+
+                importedData.forEach((row, index) => {
+                    let emailFormatValid = emailRegex.test(row.email);
+                    let roleValid = ['Student', 'Teacher'].includes(row.role);
+                    let passwordWeak = (row.password && row.password.length < 6);
+
+                    // Logic Class:
+                    // 1. Tên lớp trong CSV có tồn tại trong DB không?
+                    let csvClassName = (row.className || "").trim();
+                    let classExistsInDb = csvClassName === "" || validClassNames.includes(csvClassName);
+
+                    // 2. Row hợp lệ nếu: Server OK + Email OK + Role OK + Class OK
+                    let isRowValid = row.isValid && emailFormatValid && roleValid && classExistsInDb;
+
+                    // Tooltip
+                    let toolTipMsg = row.errorMessage || "";
+                    if (!emailFormatValid) toolTipMsg += " Invalid Email.";
+                    if (!roleValid) toolTipMsg += " Invalid Role.";
+                    if (!classExistsInDb) toolTipMsg += " Class name in CSV does not exist in DB.";
+
+                    // Build Options for Dropdown
+                    let classOptions = `<option value="" ${!csvClassName ? 'selected' : ''}>-- Unassigned --</option>`;
+
+                    // Nếu CSV có class name nhưng không tồn tại trong DB -> Tạo option "Invalid" để user thấy
+                    if (csvClassName !== "" && !validClassNames.includes(csvClassName)) {
+                         classOptions += `<option value="${csvClassName}" selected disabled style="color:red; background:#ffe6e6;">❌ ${csvClassName} (Not Found)</option>`;
+                    }
+
+                    // Render list valid classes
+                    validClassNames.forEach(cls => {
+                        let selected = (cls === csvClassName && validClassNames.includes(csvClassName)) ? 'selected' : '';
+                        classOptions += `<option value="${cls}" ${selected}>${cls}</option>`;
+                    });
+
+                    // Styling cell Class
+                    let classErrorClass = (!classExistsInDb || (row.isValid === false && row.errorMessage.includes("Class")))
+                                            ? 'bg-danger bg-opacity-10 text-danger fw-bold border-danger' : '';
+
+                    let rowHtml = `<tr data-id="${index}">
+                        <td>${index + 1}</td>
+                        <td class="p-0"><input type="text" class="form-control border-0 rounded-0" value="${row.fullName}" onchange="updateData(${index}, 'fullName', this.value)"></td>
+                        <td class="p-0"><input type="email" class="form-control border-0 rounded-0 ${!isRowValid && row.errorMessage.includes("Email") ? 'bg-danger bg-opacity-10 text-danger fw-bold' : ''}" value="${row.email}" title="${toolTipMsg}" onchange="updateData(${index}, 'email', this.value)"></td>
+                        <td class="p-0"><input type="text" class="form-control border-0 rounded-0 ${passwordWeak ? 'text-warning' : ''}" value="${row.password}" onchange="updateData(${index}, 'password', this.value)"></td>
+                        <td class="p-0">
+                            <select class="form-select border-0 rounded-0" onchange="updateData(${index}, 'role', this.value)">
+                                <option value="Student" ${row.role === 'Student' ? 'selected' : ''}>Student</option>
+                                <option value="Teacher" ${row.role === 'Teacher' ? 'selected' : ''}>Teacher</option>
+                            </select>
+                        </td>
+                        <td class="p-0">
+                            <select class="form-select border-0 rounded-0 ${classErrorClass}"
+                                ${row.role === 'Teacher' ? 'disabled' : ''}
+                                onchange="updateData(${index}, 'className', this.value)">
+                                ${classOptions}
+                            </select>
+                        </td>
+                        <td class="text-center">
+                            <button class="btn btn-link text-danger p-0" onclick="removeRow(${index})" title="Remove"><i class="bi bi-x-lg"></i></button>
+                        </td>
+                    </tr>`;
+
+                    tbody.append(rowHtml);
+                    if(!isRowValid) errorCount++;
+                });
+
+                $('#error-counter').text(`${errorCount} Errors`).toggle(errorCount > 0);
+                $('#btn-save-import').prop('disabled', errorCount > 0);
+
+                if (errorCount > 0) {
+                    $('#validation-msg').show().html('<i class="bi bi-exclamation-triangle"></i> Please fix highlighted errors (red fields).');
+                } else {
+                    $('#validation-msg').hide();
+                }
+            }
+
+            window.updateData = function(index, field, value) {
+                // Logic: Nếu chọn "Unassigned" (value rỗng) -> set về rỗng
+                importedData[index][field] = value;
+
+                // Reset flag server khi sửa để user check lại
+                if(field === 'email' || field === 'className') {
+                     importedData[index].isValid = true;
+                     importedData[index].errorMessage = "";
+                }
+                renderPreviewTable();
+            };
+
+            window.removeRow = function(index) {
+                importedData.splice(index, 1);
+                renderPreviewTable();
+            };
+
+            $('#btn-remove-errors').click(function() {
+                importedData = importedData.filter(row => row.isValid);
+                renderPreviewTable();
+            });
         });
+
+        function viewDetails(id) {
+            $('#userDetailsModal').modal('show');
+            $('#userDetailsContent').load('/Admin/Users/DetailsAjax?id=' + id);
+        }
+
+        function deleteUser(id, name) {
+            Swal.fire({
+                title: 'Delete User?',
+                text: `Are you sure you want to delete ${name}?`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                confirmButtonText: 'Yes, delete!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    fetch('/Admin/Users/DeleteAjax', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                        },
+                        body: JSON.stringify({ id: id })
+                    }).then(res => res.json()).then(data => {
+                        if(data.success) Swal.fire('Deleted!', data.message, 'success').then(() => location.reload());
+                        else Swal.fire('Error', data.message, 'error');
+                    });
+                }
+            });
+        }
+
+        function resetPassword(id, name) {
+            Swal.fire({
+                title: 'Reset Password',
+                text: `Reset password for ${name}?`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, reset'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    fetch('/Admin/Users/ResetPasswordAjax', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                        },
+                        body: JSON.stringify({ id: id })
+                    }).then(res => res.json()).then(data => {
+                        if(data.success) {
+                            Swal.fire({
+                                title: 'Success',
+                                html: `New Password: <h3 class="text-primary mt-2 p-2 border bg-light">${data.tempPassword}</h3>`,
+                                icon: 'success'
+                            });
+                        } else Swal.fire('Error', data.message, 'error');
+                    });
+                }
+            });
+        }
     </script>
 }

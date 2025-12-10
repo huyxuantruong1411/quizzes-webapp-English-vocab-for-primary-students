@@ -1,0 +1,213 @@
+﻿/* Dual Listbox Container */
+.dual-listbox-container {
+    display: flex;
+    gap: 1rem;
+    margin: 1rem 0;
+    align-items: flex-start; /* Giữ các phần tử thẳng hàng trên cùng */
+}
+
+/* Panel chứa danh sách */
+.dual-listbox-panel {
+    flex: 1;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--white);
+    display: flex;
+    flex-direction: column;
+    /* Cố định chiều cao và thêm scroll */
+    height: 500px;
+    max-height: 70vh;
+}
+
+/* Header */
+.dual-listbox-header {
+    padding: 0.75rem 1rem;
+    background: var(--primary);
+    color: white;
+    font-weight: 600;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0; /* Không bị co lại */
+}
+
+/* Khu vực Search & Filter */
+.dual-listbox-search {
+    padding: 0.5rem;
+    border-bottom: 1px solid var(--border-color);
+    background-color: var(--light-bg);
+    flex-shrink: 0; /* Không bị co lại */
+}
+
+.dual-listbox-search-with-filter {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+/* Style chung cho Input và Select */
+.dual-listbox-search-control {
+    width: 100%;
+    padding: 0.5rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background-color: var(--white);
+    color: var(--text-primary);
+    height: calc(1.5em + 1rem + 2px); /* Chiều cao đồng nhất */
+}
+
+#available-class-filter.dual-listbox-search-control {
+    flex: 1 1 40%;
+    font-size: 0.875rem;
+}
+
+#available-search.dual-listbox-search-control {
+    flex: 1 1 60%;
+}
+
+/* Khu vực List Item (Scrollable) */
+.dual-listbox-list {
+    flex: 1; /* Chiếm toàn bộ không gian còn lại */
+    overflow-y: auto; /* Scroll dọc */
+    padding: 0.5rem;
+    list-style: none;
+    margin: 0;
+}
+
+    /* Custom Scrollbar */
+    .dual-listbox-list::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    .dual-listbox-list::-webkit-scrollbar-track {
+        background: #f1f1f1;
+    }
+
+    .dual-listbox-list::-webkit-scrollbar-thumb {
+        background: #c1c1c1;
+        border-radius: 4px;
+    }
+
+        .dual-listbox-list::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+
+/* Item Styles */
+.dual-listbox-item {
+    padding: 0.75rem;
+    margin: 0.25rem 0;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: var(--white);
+    color: var(--text-primary);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+    .dual-listbox-item:hover {
+        background: var(--primary-light);
+        border-color: var(--primary);
+    }
+
+    .dual-listbox-item.selected {
+        background: var(--primary);
+        color: white;
+        border-color: var(--primary);
+    }
+
+.dual-listbox-item-name {
+    font-weight: 500;
+}
+
+.dual-listbox-item-class {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+    font-style: italic;
+}
+
+.dual-listbox-item.selected .dual-listbox-item-class {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.dual-listbox-empty {
+    padding: 2rem;
+    text-align: center;
+    color: var(--text-secondary);
+    font-style: italic;
+}
+
+/* Control Buttons */
+.dual-listbox-controls {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 1rem 0; /* Giảm padding ngang để gọn hơn */
+}
+
+.dual-listbox-btn {
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--primary);
+    background: var(--white);
+    color: var(--primary);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+    .dual-listbox-btn:hover:not(:disabled) {
+        background: var(--primary);
+        color: white;
+    }
+
+    .dual-listbox-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+/* Style riêng cho nút Hủy Chọn */
+#btn-clear {
+    margin-top: 1rem; /* Tách biệt nhóm trên */
+    border-color: #6c757d;
+    color: #6c757d;
+}
+
+    #btn-clear:hover:not(:disabled) {
+        background-color: #6c757d;
+        color: white;
+        border-color: #6c757d;
+    }
+
+    #btn-clear:disabled {
+        border-color: #dee2e6;
+        color: #adb5bd;
+    }
+
+/* Responsive */
+@media (max-width: 768px) {
+    .dual-listbox-container {
+        flex-direction: column;
+    }
+
+    .dual-listbox-controls {
+        flex-direction: row;
+        width: 100%;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .dual-listbox-panel {
+        height: 300px; /* Giảm chiều cao trên mobile */
+        width: 100%;
+    }
+
+    #btn-clear {
+        margin-top: 0;
+    }
+}

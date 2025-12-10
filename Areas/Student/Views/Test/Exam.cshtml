@@ -1,0 +1,554 @@
+﻿@model ExamViewModel
+@using System.Security.Claims
+
+@{
+    ViewData["Title"] = "Practice Exam";
+    int studySetId = ViewBag.StudySetId;
+    var studentIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    int totalTimeSeconds = ViewBag.ExamTimeSeconds ?? 0;
+}
+
+<div class="exam-container">
+    <div class="row">
+        <div class="col-md-9">
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Question <span id="current-question">1</span> of <span id="total-questions">@Model.Questions.Count</span></h5>
+
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="badge bg-white text-primary px-3 py-2 fs-6 shadow-sm border border-light">
+                            <i class="bi bi-alarm me-2"></i><span id="exam-timer" class="font-monospace">00:00</span>
+                        </div>
+
+                        <button type="button" class="btn btn-sm btn-light" id="btn-flag">
+                            <i class="bi bi-flag" id="flag-icon"></i> Flag
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body p-4" style="min-height: 400px;">
+                    <div id="question-content">
+                    </div>
+                </div>
+                <div class="card-footer d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary" id="btn-prev" disabled>
+                        <i class="bi bi-arrow-left me-1"></i> Previous
+                    </button>
+                    <button type="button" class="btn btn-primary" id="btn-next">
+                        Next <i class="bi bi-arrow-right ms-1"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm sticky-top" style="top: 20px;">
+                <div class="card-header">
+                    <h6 class="mb-0">Navigation</h6>
+                </div>
+                <div class="card-body">
+                    <div id="question-grid" class="question-grid"></div>
+                    <hr>
+                    <div class="d-flex gap-2 justify-content-center mb-3 small">
+                        <span class="d-flex align-items-center"><span class="legend-box current"></span> Current</span>
+                        <span class="d-flex align-items-center"><span class="legend-box answered"></span> Done</span>
+                        <span class="d-flex align-items-center"><span class="legend-box flagged"></span> Flag</span>
+                    </div>
+                    <button type="button" class="btn btn-warning w-100" id="btn-submit-exam">
+                        <i class="bi bi-check-circle me-1"></i> Submit Exam
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="submitModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Submit Exam?</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to submit?</p>
+                <div class="alert alert-info py-2">
+                    <div class="d-flex justify-content-between">
+                        <span>Total Questions:</span>
+                        <strong>@Model.Questions.Count</strong>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>Answered:</span>
+                        <strong id="answered-count">0</strong>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-warning" id="btn-confirm-submit">Yes, Submit</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <link rel="stylesheet" href="~/css/exam.css" asp-append-version="true" />
+    <style>
+        .question-nav-btn {
+            position: relative;
+            border-width: 2px;
+        }
+
+            .question-nav-btn.flagged {
+                background-color: #ffc107 !important;
+                color: #000 !important;
+                border-color: #ffc107 !important;
+            }
+
+            .question-nav-btn.current {
+                border-color: #0d6efd !important;
+                box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.25);
+                font-weight: bold;
+                z-index: 2;
+            }
+
+            .question-nav-btn.answered:not(.flagged) {
+                background-color: #198754 !important;
+                color: white !important;
+                border-color: #198754 !important;
+            }
+
+        .legend-box {
+            width: 12px;
+            height: 12px;
+            display: inline-block;
+            margin-right: 4px;
+            border-radius: 2px;
+            border: 1px solid #ccc;
+        }
+
+            .legend-box.current {
+                border-color: #0d6efd;
+                background: transparent;
+                box-shadow: 0 0 0 2px rgba(13,110,253,0.25);
+            }
+
+            .legend-box.answered {
+                background: #198754;
+                border-color: #198754;
+            }
+
+            .legend-box.flagged {
+                background: #ffc107;
+                border-color: #ffc107;
+            }
+
+        .matching-row {
+            display: flex;
+            align-items: stretch;
+            margin-bottom: 1rem;
+            gap: 1rem;
+        }
+
+        .matching-def-box {
+            flex: 1;
+            background: #2c3e50;
+            color: white;
+            padding: 1rem;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+        }
+
+        .matching-slot {
+            width: 250px;
+            border: 2px dashed #adb5bd;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            background: #f8f9fa;
+            color: #adb5bd;
+            font-style: italic;
+            transition: all 0.2s;
+            position: relative;
+            min-height: 60px;
+        }
+
+            .matching-slot.drag-over {
+                background-color: #e9ecef;
+                border-color: var(--bs-primary);
+                transform: scale(1.02);
+            }
+
+            .matching-slot.filled {
+                border-style: solid;
+                background: var(--bs-primary);
+                color: white;
+                font-weight: bold;
+                border-color: var(--bs-primary);
+                font-style: normal;
+            }
+
+        .matching-options-area {
+            margin-top: 2rem;
+            border-top: 1px solid #dee2e6;
+            padding-top: 1rem;
+            min-height: 100px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            justify-content: center;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+        }
+
+            .matching-options-area.drag-over {
+                background-color: #e2e6ea;
+                border: 2px dashed #6c757d;
+            }
+
+        .matching-term-item {
+            padding: 0.5rem 1rem;
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            cursor: grab;
+            font-weight: 500;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            user-select: none;
+        }
+
+            .matching-term-item:active {
+                cursor: grabbing;
+            }
+
+            .matching-term-item.dragging {
+                opacity: 0.5;
+            }
+
+            .matching-term-item.selected {
+                background-color: var(--bs-primary);
+                color: white;
+                border-color: var(--bs-primary);
+            }
+    </style>
+
+    <script>
+        $(document).ready(function() {
+            const questions = @Html.Raw(Json.Serialize(Model.Questions));
+            const studySetIdJs = @studySetId;
+            let currentIndex = 0;
+            let answers = {};
+            let flagged = new Set();
+            let selectedTerm = null;
+
+            // FIX: Timer calculation
+            let totalSeconds = @totalTimeSeconds;
+            let initialTotalSeconds = @totalTimeSeconds; // Lưu giá trị gốc để tính timeTaken
+            let timerInterval;
+
+            function startTimer() {
+                updateTimerDisplay();
+                timerInterval = setInterval(() => {
+                    totalSeconds--;
+                    updateTimerDisplay();
+                    if (totalSeconds <= 0) {
+                        clearInterval(timerInterval);
+                        alert("Time's up! Submitting exam...");
+                        $('#btn-confirm-submit').click();
+                    }
+                }, 1000);
+            }
+
+            function updateTimerDisplay() {
+                if (totalSeconds < 0) totalSeconds = 0;
+                const minutes = Math.floor(totalSeconds / 60);
+                const seconds = totalSeconds % 60;
+                const timeString = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                $('#exam-timer').text(timeString);
+                if(totalSeconds < 60) $('#exam-timer').parent().removeClass('text-primary').addClass('text-danger border-danger');
+            }
+
+            function initNavigation() {
+                const grid = $('#question-grid');
+                grid.empty();
+                questions.forEach((q, index) => {
+                    const btn = $('<button>').addClass('question-nav-btn').text(index + 1)
+                        .attr('data-index', index)
+                        .on('click', function() { goToQuestion($(this).data('index')); });
+                    grid.append(btn);
+                });
+            }
+
+            function loadQuestion(index) {
+                currentIndex = index;
+                const q = questions[index];
+                const content = $('#question-content');
+                content.empty();
+                $('#current-question').text(index + 1);
+                selectedTerm = null;
+
+                if (q.questionType === "Matching") renderMatching(q, content);
+                else if (q.questionType === "TrueFalse") renderTrueFalse(q, content);
+                else if (q.questionType === "MultipleChoice") renderMultipleChoice(q, content);
+                else renderWritten(q, content);
+
+                updateUI();
+            }
+
+            function renderMultipleChoice(q, content) {
+                content.append($('<h4>').addClass('mb-4').text(q.questionText));
+                const optionsDiv = $('<div>').addClass('list-group');
+                q.options.forEach(opt => {
+                    const btn = $('<button>').addClass('list-group-item list-group-item-action mc-option p-3').text(opt)
+                        .click(function() {
+                            saveAnswer(q.id, { selectedAnswer: opt });
+                            $('.mc-option').removeClass('active');
+                            $(this).addClass('active');
+                        });
+                    if (answers[q.id]?.selectedAnswer === opt) btn.addClass('active');
+                    optionsDiv.append(btn);
+                });
+                content.append(optionsDiv);
+            }
+
+            function renderWritten(q, content) {
+                content.append($('<h4>').addClass('mb-4').text(q.questionText));
+                const input = $('<textarea>').addClass('form-control').attr('rows', 4).attr('placeholder', 'Type your answer...')
+                    .val(answers[q.id]?.writtenAnswer || '')
+                    .on('input', function() { saveAnswer(q.id, { writtenAnswer: $(this).val() }); });
+                content.append(input);
+            }
+
+            function renderTrueFalse(q, content) {
+                const html = `
+                    <div class="row">
+                        <div class="col-md-6"><h5 class="text-muted">Definition</h5><p class="lead">${q.questionText}</p></div>
+                        <div class="col-md-6 border-start"><h5 class="text-muted">Term</h5><h2 class="text-primary fw-bold">${q.displayedTerm}</h2></div>
+                    </div>
+                    <div class="text-center mt-5">
+                        <button class="btn btn-outline-danger btn-lg px-5 me-3 tf-btn" data-val="False">False</button>
+                        <button class="btn btn-outline-success btn-lg px-5 tf-btn" data-val="True">True</button>
+                    </div>
+                `;
+                content.html(html);
+                const saved = answers[q.id]?.selectedAnswer;
+                if(saved) $(`.tf-btn[data-val="${saved}"]`).addClass(saved === 'True' ? 'active bg-success text-white' : 'active bg-danger text-white');
+                $('.tf-btn').click(function() {
+                    $('.tf-btn').removeClass('active bg-success bg-danger text-white');
+                    const val = $(this).data('val');
+                    $(this).addClass(val === 'True' ? 'active bg-success text-white' : 'active bg-danger text-white');
+                    saveAnswer(q.id, { selectedAnswer: val });
+                });
+            }
+
+            function renderMatching(q, content) {
+                content.append($('<h5>').addClass('mb-4 text-primary').text("Match terms with definitions (Drag & Drop or Click):"));
+                if(!answers[q.id]) answers[q.id] = { subAnswers: {} };
+                const currentSubs = answers[q.id].subAnswers;
+
+                const rowsContainer = $('<div>');
+                q.matchingPairs.forEach(pair => {
+                    const filledTerm = currentSubs[pair.flashcardId];
+                    const row = $(`
+                        <div class="matching-row">
+                            <div class="matching-def-box">${pair.definition}</div>
+                            <div class="matching-slot ${filledTerm ? 'filled' : ''}" data-fid="${pair.flashcardId}">
+                                ${filledTerm || 'Drop here'}
+                            </div>
+                        </div>
+                    `);
+                    rowsContainer.append(row);
+                });
+                content.append(rowsContainer);
+
+                const optionsArea = $('<div>').addClass('matching-options-area').attr('id', 'matching-pool');
+                content.append(optionsArea);
+
+                q.options.forEach(term => {
+                    const isUsed = Object.values(currentSubs).includes(term);
+                    if(!isUsed) {
+                        createDraggableOption(term, optionsArea);
+                    }
+                });
+
+                $('.matching-slot').on('dragover', function(e) {
+                    e.preventDefault();
+                    $(this).addClass('drag-over');
+                }).on('dragleave', function() {
+                    $(this).removeClass('drag-over');
+                }).on('drop', function(e) {
+                    e.preventDefault();
+                    $(this).removeClass('drag-over');
+                    const term = e.originalEvent.dataTransfer.getData("text");
+                    handleTermPlaced($(this), term);
+                }).on('click', function() {
+                    if(selectedTerm) {
+                        handleTermPlaced($(this), selectedTerm);
+                        selectedTerm = null;
+                        $('.matching-term-item').removeClass('selected');
+                    } else if ($(this).hasClass('filled')) {
+                        const termToRemove = $(this).text().trim();
+                        const fid = $(this).data('fid');
+                        delete currentSubs[fid];
+                        saveAnswer(q.id, { subAnswers: currentSubs });
+
+                        $(this).text('Drop here').removeClass('filled');
+                        createDraggableOption(termToRemove, optionsArea);
+                    }
+                });
+
+                optionsArea.on('dragover', function(e) {
+                    e.preventDefault();
+                    $(this).addClass('drag-over');
+                }).on('dragleave', function() {
+                    $(this).removeClass('drag-over');
+                }).on('drop', function(e) {
+                    e.preventDefault();
+                    $(this).removeClass('drag-over');
+                });
+            }
+
+            function createDraggableOption(term, container) {
+                const btn = $(`<div class="matching-term-item" draggable="true">${term}</div>`);
+
+                btn.on('dragstart', function(e) {
+                    $(this).addClass('dragging');
+                    e.originalEvent.dataTransfer.setData("text", term);
+                }).on('dragend', function() {
+                    $(this).removeClass('dragging');
+                }).on('click', function() {
+                    if($(this).hasClass('selected')) {
+                        $(this).removeClass('selected');
+                        selectedTerm = null;
+                    } else {
+                        $('.matching-term-item').removeClass('selected');
+                        $(this).addClass('selected');
+                        selectedTerm = term;
+                    }
+                });
+
+                container.append(btn);
+            }
+
+            function handleTermPlaced($slot, newTerm) {
+                const qId = questions[currentIndex].id;
+                const fid = $slot.data('fid');
+                const currentSubs = answers[qId].subAnswers;
+                const optionsArea = $('#matching-pool');
+
+                if ($slot.hasClass('filled')) {
+                    const oldTerm = $slot.text().trim();
+                    delete currentSubs[fid];
+                    createDraggableOption(oldTerm, optionsArea);
+                }
+
+                $('.matching-term-item').filter(function() { return $(this).text().trim() === newTerm; }).remove();
+
+                currentSubs[fid] = newTerm;
+                saveAnswer(qId, { subAnswers: currentSubs });
+                $slot.text(newTerm).addClass('filled');
+            }
+
+            function saveAnswer(qId, data) {
+                if(!answers[qId]) answers[qId] = {};
+                answers[qId] = { ...answers[qId], ...data };
+                updateUI();
+            }
+
+            function updateUI() {
+                $('.question-nav-btn').removeClass('current answered flagged');
+                let answeredCount = 0;
+
+                questions.forEach((q, idx) => {
+                    const btn = $(`.question-nav-btn[data-index="${idx}"]`);
+                    const ans = answers[q.id];
+                    let isAns = false;
+                    if(ans) {
+                        if(q.questionType === "Matching") {
+                            if(ans.subAnswers && Object.keys(ans.subAnswers).length === q.matchingPairs.length) isAns = true;
+                        } else {
+                            if(ans.selectedAnswer || (ans.writtenAnswer && ans.writtenAnswer.trim())) isAns = true;
+                        }
+                    }
+                    if(isAns) { btn.addClass('answered'); answeredCount++; }
+                    if(flagged.has(idx)) btn.addClass('flagged');
+                    if(idx === currentIndex) btn.addClass('current');
+                });
+
+                $('#answered-count').text(answeredCount);
+                $('#btn-prev').prop('disabled', currentIndex === 0);
+
+                if (currentIndex === questions.length - 1) {
+                    $('#btn-next').html('Review & Submit <i class="bi bi-check-circle ms-1"></i>').removeClass('btn-primary').addClass('btn-warning');
+                } else {
+                    $('#btn-next').html('Next <i class="bi bi-arrow-right ms-1"></i>').removeClass('btn-warning').addClass('btn-primary');
+                }
+                $('#flag-icon').attr('class', flagged.has(currentIndex) ? 'bi bi-flag-fill text-warning' : 'bi bi-flag');
+            }
+
+            function goToQuestion(idx) {
+                if(idx >= 0 && idx < questions.length) loadQuestion(idx);
+            }
+
+            $('#btn-prev').click(() => goToQuestion(currentIndex - 1));
+            $('#btn-next').click(() => {
+                if (currentIndex === questions.length - 1) $('#submitModal').modal('show');
+                else goToQuestion(currentIndex + 1);
+            });
+            $('#btn-flag').click(() => {
+                flagged.has(currentIndex) ? flagged.delete(currentIndex) : flagged.add(currentIndex);
+                updateUI();
+            });
+            $('#btn-submit-exam').click(() => $('#submitModal').modal('show'));
+
+            $('#btn-confirm-submit').click(async function() {
+                clearInterval(timerInterval);
+
+                // FIX: Tính toán TimeTaken
+                let timeTaken = initialTotalSeconds - (totalSeconds < 0 ? 0 : totalSeconds);
+
+                let finalAnswers = [];
+                Object.keys(answers).forEach(qIdStr => {
+                    const qId = parseInt(qIdStr);
+                    const ans = answers[qId];
+                    const question = questions.find(q => q.id === qId);
+                    if(question.questionType === "Matching") {
+                        if(ans.subAnswers) {
+                            Object.keys(ans.subAnswers).forEach(fidStr => {
+                                finalAnswers.push({ questionId: qId, extraId: parseInt(fidStr), selectedAnswer: ans.subAnswers[fidStr] });
+                            });
+                        }
+                    } else {
+                        finalAnswers.push({ questionId: qId, selectedAnswer: ans.selectedAnswer || null, writtenAnswer: ans.writtenAnswer || null });
+                    }
+                });
+
+                // FIX: Gửi timeTaken lên server
+                const payload = { studySetId: studySetIdJs, questions: questions, answers: finalAnswers, timeTaken: timeTaken };
+
+                try {
+                    const res = await fetch('@Url.Action("SubmitExam", "Test")', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json();
+                    if(data.success) {
+                        data.timeTaken = timeTaken; // Thêm timeTaken vào data để review dùng
+                        sessionStorage.setItem('examResults', JSON.stringify(data));
+                        sessionStorage.setItem('examData', JSON.stringify({ questions, answers: finalAnswers }));
+                        window.location.href = '@Url.Action("ExamReview", "Test", new { studySetId = studySetId })';
+                    } else alert("Error submitting exam");
+                } catch(e) { console.error(e); alert("Network error"); }
+            });
+
+            initNavigation();
+            loadQuestion(0);
+            updateUI();
+            startTimer();
+        });
+    </script>
+}

@@ -4,53 +4,276 @@
     ViewData["Title"] = "Create User";
 }
 
-<h1>Create User</h1>
-<div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="card-header bg-primary text-white p-4">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-white bg-opacity-25 rounded-circle p-3 me-3">
+                            <i class="bi bi-person-plus-fill fs-3"></i>
+                        </div>
+                        <div>
+                            <h4 class="mb-0 fw-bold">Create New User</h4>
+                            <p class="mb-0 text-white-50">Add a teacher or student to the system.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body p-5 bg-white">
+                    <form id="create-user-form" novalidate>
+                        <div class="row g-4">
+                            <div class="col-12">
+                                <h6 class="text-uppercase text-muted fw-bold small mb-3">Account Information</h6>
+                            </div>
 
-<form asp-action="Create" method="post">
-    <div class="form-group">
-        <label asp-for="Email" class="control-label"></label>
-        <input asp-for="Email" class="form-control" />
-        <span asp-validation-for="Email" class="text-danger"></span>
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input asp-for="Email" id="create-email" class="form-control" placeholder="name@example.com" />
+                                    <label asp-for="Email"><i class="bi bi-envelope me-1"></i> Email Address</label>
+                                    <div class="invalid-feedback" id="email-feedback">Email is invalid.</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input asp-for="FullName" id="create-fullname" class="form-control" placeholder="Full Name" />
+                                    <label asp-for="FullName"><i class="bi bi-person me-1"></i> Full Name</label>
+                                    <div class="invalid-feedback">Full Name is required.</div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input asp-for="Password" id="create-password" class="form-control" type="password" placeholder="Password" />
+                                    <label asp-for="Password"><i class="bi bi-lock me-1"></i> Password</label>
+                                    <div class="invalid-feedback">At least 8 chars, 1 uppercase, 1 lowercase, 1 number.</div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input asp-for="ConfirmPassword" id="create-confirm-password" class="form-control" type="password" placeholder="Confirm Password" />
+                                    <label asp-for="ConfirmPassword"><i class="bi bi-check2-square me-1"></i> Confirm Password</label>
+                                    <div class="invalid-feedback">Passwords do not match.</div>
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <div class="form-text text-muted ps-2">
+                                    <i class="bi bi-shield-check me-1"></i> Password must be at least 8 characters long and contain uppercase, lowercase letters, and numbers.
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <hr class="my-2 opacity-10">
+                            </div>
+
+                            <div class="col-12">
+                                <h6 class="text-uppercase text-muted fw-bold small mb-3">Role & Access</h6>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Select Role</label>
+                                <div class="d-flex gap-3">
+                                    <div class="form-check custom-option flex-fill">
+                                        <input class="form-check-input" type="radio" name="Role" id="role-teacher" value="Teacher" checked>
+                                        <label class="form-check-label card p-3 border text-center h-100 cursor-pointer hover-shadow" for="role-teacher">
+                                            <i class="bi bi-person-video3 fs-2 text-success mb-2 d-block"></i>
+                                            <span class="fw-bold">Teacher</span>
+                                        </label>
+                                    </div>
+                                    <div class="form-check custom-option flex-fill">
+                                        <input class="form-check-input" type="radio" name="Role" id="role-student" value="Student">
+                                        <label class="form-check-label card p-3 border text-center h-100 cursor-pointer hover-shadow" for="role-student">
+                                            <i class="bi bi-mortarboard fs-2 text-info mb-2 d-block"></i>
+                                            <span class="fw-bold">Student</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <input type="hidden" asp-for="Role" id="create-role" value="Teacher" />
+                            </div>
+
+                            <div class="col-md-6" id="class-group" style="display:none;">
+                                <label asp-for="ClassId" class="form-label fw-bold">Assign Class</label>
+                                <select asp-for="ClassId" id="create-classid" class="form-select form-select-lg" asp-items="@(new SelectList(ViewBag.Classes, "Id", "ClassName"))">
+                                    <option value="">-- Select Class --</option>
+                                </select>
+                                <div class="form-text text-muted">Required for Students.</div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-3 mt-5">
+                            <a asp-action="Index" class="btn btn-light btn-lg px-4 border">Cancel</a>
+                            <button type="submit" class="btn btn-primary btn-lg px-5 shadow-sm" id="btn-submit" disabled>
+                                <i class="bi bi-check-lg me-2"></i> Create User
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
     </div>
-    <div class="form-group">
-        <label asp-for="FullName" class="control-label"></label>
-        <input asp-for="FullName" class="form-control" />
-        <span asp-validation-for="FullName" class="text-danger"></span>
-    </div>
-    <div class="form-group">
-        <label asp-for="Password" class="control-label"></label>
-        <input asp-for="Password" class="form-control" type="password" />
-        <span asp-validation-for="Password" class="text-danger"></span>
-    </div>
-    <div class="form-group">
-        <label asp-for="Role" class="control-label"></label>
-        <select asp-for="Role" class="form-control">
-            <option value="Teacher">Teacher</option>
-            <option value="Student">Student</option>
-        </select>
-        <span asp-validation-for="Role" class="text-danger"></span>
-    </div>
-    <div class="form-group" id="class-group" style="display:none;">
-        <label asp-for="ClassId" class="control-label"></label>
-        <select asp-for="ClassId" class="form-control" asp-items="@(new SelectList(ViewBag.Classes, "Id", "ClassName"))">
-            <option value="">Select Class</option>
-        </select>
-        <span asp-validation-for="ClassId" class="text-danger"></span>
-    </div>
-    <button type="submit" class="btn btn-primary">Create</button>
-</form>
+</div>
+
+<style>
+    .custom-option .form-check-input {
+        position: absolute;
+        opacity: 0;
+    }
+
+        .custom-option .form-check-input:checked + label {
+            border-color: var(--bs-primary) !important;
+            background-color: var(--bs-primary-bg-subtle);
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+        }
+
+    .cursor-pointer {
+        cursor: pointer;
+    }
+
+    .form-control.is-valid {
+        border-color: #198754;
+        padding-right: calc(1.5em + .75rem);
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3e%3cpath fill='%23198754' d='M2.3 6.73L.6 4.53c-.4-1.04.46-1.4 1.1-.8l1.1 1.4 3.4-3.8c.6-.63 1.6-.27 1.2.7l-4 4.6c-.43.5-.8.4-1.1.1z'/%3e%3c/svg%3e");
+        background-repeat: no-repeat;
+        background-position: right calc(.375em + .1875rem) center;
+        background-size: calc(.75em + .375rem) calc(.75em + .375rem);
+    }
+
+    .form-control.is-invalid {
+        border-color: #dc3545;
+        padding-right: calc(1.5em + .75rem);
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23dc3545'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linejoin='round' d='M5.8 3.6h.4L6 6.5zM6 8.2a.6.6 0 110-1.2.6.6 0 010 1.2z'/%3e%3c/svg%3e");
+        background-repeat: no-repeat;
+        background-position: right calc(.375em + .1875rem) center;
+        background-size: calc(.75em + .375rem) calc(.75em + .375rem);
+    }
+</style>
 
 @section Scripts {
-    <partial name="_ValidationScriptsPartial" />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
-        $('select[asp-for="Role"]').change(function () {
-            if ($(this).val() === 'Student') {
-                $('#class-group').show();
-            } else {
-                $('#class-group').hide();
-                $('select[asp-for="ClassId"]').val('');
+        $(document).ready(function() {
+            // Regex patterns
+            const emailRegex = /^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/;
+            const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
+
+            const $form = $('#create-user-form');
+            const $btnSubmit = $('#btn-submit');
+
+            // Inputs
+            const $email = $('#create-email');
+            const $fullname = $('#create-fullname');
+            const $password = $('#create-password');
+            const $confirm = $('#create-confirm-password');
+
+            // --- REAL-TIME VALIDATION ---
+            function validateInput($input, condition) {
+                if (condition) {
+                    $input.removeClass('is-invalid').addClass('is-valid');
+                    return true;
+                } else {
+                    $input.removeClass('is-valid').addClass('is-invalid');
+                    return false;
+                }
             }
+
+            function checkAllValidity() {
+                const isEmailValid = emailRegex.test($email.val());
+                const isNameValid = $fullname.val().trim().length >= 2;
+                const isPassValid = passwordRegex.test($password.val());
+                const isConfirmValid = $confirm.val() === $password.val() && $confirm.val() !== '';
+
+                // Validate fields based on current value (don't show error if empty initially unless touched,
+                // but here we check state for button enable)
+
+                const allValid = isEmailValid && isNameValid && isPassValid && isConfirmValid;
+                $btnSubmit.prop('disabled', !allValid);
+            }
+
+            $email.on('input blur', function() { validateInput($(this), emailRegex.test($(this).val())); checkAllValidity(); });
+            $fullname.on('input blur', function() { validateInput($(this), $(this).val().trim().length >= 2); checkAllValidity(); });
+
+            $password.on('input blur', function() {
+                validateInput($(this), passwordRegex.test($(this).val()));
+                // Re-validate confirm if password changes
+                if($confirm.val() !== '') validateInput($confirm, $confirm.val() === $(this).val());
+                checkAllValidity();
+            });
+
+            $confirm.on('input blur', function() {
+                validateInput($(this), $(this).val() === $password.val());
+                checkAllValidity();
+            });
+
+            // Role toggle
+            $('input[name="Role"]').change(function() {
+                var role = $(this).val();
+                $('#create-role').val(role);
+                if (role === 'Student') {
+                    $('#class-group').fadeIn();
+                } else {
+                    $('#class-group').fadeOut();
+                    $('#create-classid').val('');
+                }
+            });
+
+            // Submit
+            $form.on('submit', function(e) {
+                e.preventDefault();
+                if ($btnSubmit.prop('disabled')) return;
+
+                var role = $('input[name="Role"]:checked').val();
+                var formData = {
+                    email: $email.val(),
+                    fullName: $fullname.val(),
+                    password: $password.val(),
+                    confirmPassword: $confirm.val(),
+                    role: role,
+                    classId: role === 'Student' ? parseInt($('#create-classid').val()) : null
+                };
+
+                $btnSubmit.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>Creating...');
+
+                fetch('@Url.Action("CreateAjax", "Users")', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() || ''
+                    },
+                    body: JSON.stringify(formData)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        Swal.fire({
+                            title: 'User Created!',
+                            text: `${formData.fullName} has been added successfully.`,
+                            icon: 'success',
+                            confirmButtonText: 'Back to List',
+                            showCancelButton: true,
+                            cancelButtonText: 'Create Another'
+                        }).then((result) => {
+                            if (result.isConfirmed) {
+                                window.location.href = '@Url.Action("Index", "Users")';
+                            } else {
+                                // Reset form for new entry
+                                $form[0].reset();
+                                $form.find('input').removeClass('is-valid is-invalid');
+                                $btnSubmit.prop('disabled', true).html('<i class="bi bi-check-lg me-2"></i> Create User');
+                                // Reset role
+                                $('#role-teacher').prop('checked', true).trigger('change');
+                            }
+                        });
+                    } else {
+                        Swal.fire('Error', data.message, 'error');
+                        $btnSubmit.prop('disabled', false).html('<i class="bi bi-check-lg me-2"></i> Create User');
+                    }
+                })
+                .catch(error => {
+                    Swal.fire('System Error', 'An unexpected error occurred.', 'error');
+                    $btnSubmit.prop('disabled', false).html('<i class="bi bi-check-lg me-2"></i> Create User');
+                });
+            });
         });
     </script>
 }

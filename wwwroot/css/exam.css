@@ -1,0 +1,101 @@
+﻿/* Practice Exam Styles */
+.exam-container {
+    padding: 1rem 0;
+}
+
+.question-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.question-nav-btn {
+    width: 100%;
+    padding: 0.75rem;
+    border: 2px solid var(--border-color);
+    background: var(--white);
+    color: var(--text-primary); /* Sửa: Dùng biến */
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-weight: 500;
+    min-height: 3rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+    .question-nav-btn:hover {
+        border-color: var(--primary);
+        background: var(--primary-light);
+        color: var(--primary); /* Thêm */
+        transform: scale(1.05);
+    }
+
+    .question-nav-btn.current {
+        border-color: var(--primary);
+        background: var(--primary);
+        color: white; /* An toàn */
+        font-weight: bold;
+    }
+
+    .question-nav-btn.answered {
+        background: var(--success);
+        color: white; /* An toàn */
+        border-color: var(--success);
+    }
+
+    .question-nav-btn.flagged {
+        background: var(--warning);
+        color: var(--text-primary); /* Sửa: Dùng biến (cho chữ đủ tối trên nền vàng) */
+        border-color: var(--warning);
+    }
+
+    .question-nav-btn.answered.flagged {
+        background: linear-gradient(135deg, var(--success) 50%, var(--warning) 50%);
+        color: white; /* Thêm - Cần kiểm tra lại độ tương phản */
+    }
+
+.mc-option.active {
+    background: var(--primary);
+    color: white; /* An toàn */
+    border-color: var(--primary);
+}
+
+#question-content {
+    min-height: 200px;
+}
+
+/* === SỬA LỖI TẠI ĐÂY === */
+.review-item {
+    padding: 1rem;
+    margin-bottom: 1rem;
+    border-radius: var(--radius-md);
+    border-left: 4px solid;
+}
+
+    .review-item.correct {
+        background: var(--bs-success-bg-subtle); /* Sửa: Dùng biến Bootstrap 5 */
+        border-color: var(--success);
+        color: var(--bs-success-text-emphasis); /* Sửa: Dùng biến Bootstrap 5 */
+    }
+
+    .review-item.incorrect {
+        background: var(--bs-danger-bg-subtle); /* Sửa: Dùng biến Bootstrap 5 */
+        border-color: var(--danger);
+        color: var(--bs-danger-text-emphasis); /* Sửa: Dùng biến Bootstrap 5 */
+    }
+
+        /* Đảm bảo link trong box review cũng đổi màu */
+        .review-item.incorrect .text-success {
+            color: var(--bs-success-text-emphasis) !important;
+        }
+
+    .review-item.correct .text-success {
+        color: var(--bs-success-text-emphasis) !important;
+    }
+
+    .review-item.incorrect .text-danger {
+        color: var(--bs-danger-text-emphasis) !important;
+    }
