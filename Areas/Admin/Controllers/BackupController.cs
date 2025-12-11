@@ -31,7 +31,7 @@ namespace VocabCoursework.Areas.Admin.Controllers
             }
             catch (Exception ex)
             {
-                TempData["Error"] = "Không thể kết nối AWS S3: " + ex.Message;
+                TempData["Error"] = "Unable to connect to AWS S3: " + ex.Message;
                 return View(new List<BackupFileViewModel>());
             }
         }
@@ -39,7 +39,6 @@ namespace VocabCoursework.Areas.Admin.Controllers
         [HttpPost]
         public IActionResult StartBackup()
         {
-            // Chạy background task trong scope riêng
             _ = Task.Run(async () =>
             {
                 using (var scope = _scopeFactory.CreateScope())
@@ -69,7 +68,7 @@ namespace VocabCoursework.Areas.Admin.Controllers
         public async Task<IActionResult> DeleteBackups([FromBody] DeleteBackupRequest request)
         {
             await _backupService.DeleteBackupsAsync(request.Keys);
-            return Json(new { success = true, message = "Đã xóa file thành công." });
+            return Json(new { success = true, message = "File deleted successfully." });
         }
     }
 

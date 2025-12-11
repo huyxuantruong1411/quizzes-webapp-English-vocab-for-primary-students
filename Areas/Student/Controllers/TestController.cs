@@ -134,6 +134,28 @@ namespace VocabCoursework.Areas.Student.Controllers
             // Trả về TimeTaken để Frontend dùng hiển thị
             return Json(new { success = true, correctCount = correctCount, totalCount = totalScorableItems, results = results, timeTaken = request.TimeTaken });
         }
+
+        [HttpPost]
+        public async Task<IActionResult> SaveResult(int studySetId, int score, int total)
+        {
+            var studentId = _studentService.GetCurrentStudentId();
+            if (studentId == null) return Unauthorized();
+
+            // Lưu kết quả bài test vào lịch sử
+            // Lưu ý: Mode MultipleChoice thường dùng để luyện tập, nhưng ta vẫn lưu lại progress
+            // Truyền timeTaken = 0 (hoặc tính từ client nếu muốn), wrongTerms = rỗng (vì MC luyện tập không strict như Exam)
+            try
+            {
+                // Kiểm tra xem Service của bạn dùng overload nào. 
+                // Dựa vào các bước trước, tôi dùng overload đầy đủ nhất.
+                await _studentService.SaveTestResultAsync(studentId, studySetId, score, total, 0, new List<string>());
+                return Json(new { success = true });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
     }
 
     public class ExamSubmissionRequest

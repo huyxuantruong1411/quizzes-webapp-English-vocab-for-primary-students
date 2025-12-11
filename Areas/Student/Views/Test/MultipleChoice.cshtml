@@ -1,5 +1,5 @@
 ﻿@using System.Security.Claims
-@model List<MultipleChoiceQuestionViewModel>
+@model List<VocabCoursework.Models.ViewModels.MultipleChoiceQuestionViewModel>
 @{
     ViewData["Title"] = "Multiple Choice Test";
     var studentIdValue = User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier);
@@ -12,9 +12,11 @@
 
     <div id="test-config"
          data-record-url="@Url.Action("RecordTestAnswer")"
+         data-save-url="@Url.Action("SaveResult")"
          data-redirect-url="@redirectUrl"
          data-student-id="@studentIdValue"
          data-total-questions="@totalQuestions"
+         data-study-set-id="@ViewBag.StudySetId"
          style="display:none;"></div>
 
     <div class="d-flex align-items-center justify-content-between mb-4">
@@ -41,7 +43,6 @@
         @for (int i = 0; i < totalQuestions; i++)
         {
             var q = Model[i];
-            // Lưu ý: class 'question-card' được dùng để JS tìm
             <div class="card shadow-lg border-0 rounded-4 question-card" id="q-@i" style="display: @(i == 0 ? "block" : "none");">
                 <div class="card-body p-5">
                     <div class="mb-4 text-center">
@@ -67,33 +68,33 @@
                 <input type="hidden" class="flashcard-id" value="@q.QuestionFlashcardId" />
             </div>
         }
+    </div>
 
-        <div id="q-complete" class="card shadow-lg border-0 rounded-4 text-center p-5" style="display:none;">
-            <div class="mb-4">
-                <div class="d-inline-block p-4 rounded-circle bg-success bg-opacity-10 mb-3">
-                    <i class="bi bi-trophy-fill text-success" style="font-size: 4rem;"></i>
+    <div id="q-complete" class="card shadow-lg border-0 rounded-4 text-center p-5" style="display:none;">
+        <div class="mb-4">
+            <div class="d-inline-block p-4 rounded-circle bg-success bg-opacity-10 mb-3">
+                <i class="bi bi-trophy-fill text-success" style="font-size: 4rem;"></i>
+            </div>
+            <h2 class="fw-bold text-dark">Test Complete!</h2>
+            <p class="text-muted">You have practiced all terms in this session.</p>
+        </div>
+
+        <div class="row justify-content-center mb-4">
+            <div class="col-md-6">
+                <div class="card bg-light border-0 p-3">
+                    <h1 class="display-4 fw-bold text-primary mb-0" id="final-score">0%</h1>
+                    <span class="text-uppercase small fw-bold text-muted">Final Score</span>
                 </div>
-                <h2 class="fw-bold text-dark">Test Complete!</h2>
-                <p class="text-muted">You have practiced all terms in this session.</p>
             </div>
+        </div>
 
-            <div class="row justify-content-center mb-4">
-                <div class="col-md-6">
-                    <div class="card bg-light border-0 p-3">
-                        <h1 class="display-4 fw-bold text-primary mb-0" id="final-score">0%</h1>
-                        <span class="text-uppercase small fw-bold text-muted">Final Score</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="d-flex justify-content-center gap-3">
-                <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary px-4 py-2">
-                    <i class="bi bi-house me-2"></i> Dashboard
-                </a>
-                <button onclick="location.reload()" class="btn btn-primary px-4 py-2">
-                    <i class="bi bi-arrow-clockwise me-2"></i> Practice Again
-                </button>
-            </div>
+        <div class="d-flex justify-content-center gap-3">
+            <a href="@redirectUrl" class="btn btn-outline-secondary px-4 py-2">
+                <i class="bi bi-house me-2"></i> Dashboard
+            </a>
+            <button onclick="location.reload()" class="btn btn-primary px-4 py-2">
+                <i class="bi bi-arrow-clockwise me-2"></i> Practice Again
+            </button>
         </div>
     </div>
 </div>
@@ -101,11 +102,12 @@
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
-        // FIX: Load configuration from DOM attributes
         const configData = document.getElementById('test-config').dataset;
         const RECORD_URL = configData.recordUrl;
+        const SAVE_URL = configData.saveUrl;
         const REDIRECT_URL = configData.redirectUrl;
         const STUDENT_ID = configData.studentId;
+        const STUDY_SET_ID = parseInt(configData.studySetId);
         const TOTAL_SLIDES = parseInt(configData.totalQuestions);
 
         const audioCorrect = new Audio('https://actions.google.com/sounds/v1/cartoon/pop.ogg');
@@ -116,12 +118,10 @@
             let score = 0;
             let isProcessing = false;
 
-            // Update initial progress
             updateProgress();
 
-            // Handle Option Click
             $('.mc-option').on('click', function () {
-                if (isProcessing) return; // Prevent double clicks
+                if (isProcessing) return;
                 isProcessing = true;
 
                 const $btn = $(this);
@@ -132,10 +132,7 @@
                 const selectedAnswer = $btn.data('answer');
                 const isCorrect = (selectedAnswer === correctAnswer);
 
-                // Disable all buttons immediately
                 $allOptions.prop('disabled', true);
-
-                // UI Feedback
                 $btn.removeClass('btn-outline-dark');
 
                 if (isCorrect) {
@@ -152,7 +149,7 @@
                     $btn.addClass('btn-danger border-danger bg-danger text-white');
                     $btn.find('.state-icon').removeClass('bi-circle text-muted').addClass('bi-x-circle-fill text-white');
 
-                    // Highlight Correct Answer
+                    // Highlight đáp án đúng
                     $allOptions.each(function() {
                         if ($(this).data('answer') === correctAnswer) {
                             $(this).removeClass('btn-outline-dark').addClass('btn-success border-success');
@@ -161,17 +158,16 @@
                     });
                 }
 
-                // Update Score Text
                 $('#score-text').text(`Score: ${score}`);
 
-                // Send Result to Server (Background)
-                fetch(RECORD_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: `studentId=${STUDENT_ID}&flashcardId=${flashcardId}&isCorrect=${isCorrect}`
+                // Gửi kết quả từng câu
+                $.post(RECORD_URL, {
+                    studentId: STUDENT_ID,
+                    flashcardId: flashcardId,
+                    isCorrect: isCorrect
                 });
 
-                // Next Slide Delay
+                // Chuyển câu tiếp theo
                 setTimeout(() => {
                     $card.hide();
                     currentSlide++;
@@ -179,28 +175,24 @@
 
                     if (currentSlide < TOTAL_SLIDES) {
                         const $nextCard = $('#q-' + currentSlide);
-                        // FIX RZ1003: Use JS for animation instead of CSS keyframes
                         $nextCard.fadeIn(400);
-
-                        // Reset processing flag
                         isProcessing = false;
                     } else {
                         showSummary();
                     }
-                }, 1500); // 1.5s delay
+                }, 1500);
             });
 
-            // Quit Button
             $('#btn-quit').on('click', function() {
                 Swal.fire({
                     title: 'Quit Test?',
-                    text: "Your progress for completed questions is saved, but the session will end.",
+                    text: "Your progress is saved.",
                     icon: 'warning',
                     showCancelButton: true,
                     confirmButtonColor: '#d33',
                     cancelButtonColor: '#3085d6',
                     confirmButtonText: 'Yes, Quit',
-                    cancelButtonText: 'Keep Playing'
+                    cancelButtonText: 'Stay'
                 }).then((result) => {
                     if (result.isConfirmed) {
                         window.location.href = REDIRECT_URL;
@@ -223,6 +215,13 @@
 
                 let finalPct = TOTAL_SLIDES > 0 ? Math.round((score / TOTAL_SLIDES) * 100) : 0;
                 $('#final-score').text(finalPct + '%');
+
+                // Gửi kết quả tổng kết về server
+                $.post(SAVE_URL, {
+                    studySetId: STUDY_SET_ID,
+                    score: score,
+                    total: TOTAL_SLIDES
+                });
             }
         });
     </script>

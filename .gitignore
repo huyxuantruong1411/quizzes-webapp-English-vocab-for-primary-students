@@ -608,3 +608,7 @@ Database/VocabularyDB_log
 dump_project.py
 aspnet_project_dump.txt
 VocabCoursework.csproj.user
+
+appsettings.json
+appsettings.Development.json
+appsettings.*.json
